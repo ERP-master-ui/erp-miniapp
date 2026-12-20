@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ERP Mini App</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+      :root {
+        --bg: var(--tg-theme-bg-color, #f4f5f7);
+        --card: var(--tg-theme-secondary-bg-color, #ffffff);
+        --text: var(--tg-theme-text-color, #1f2328);
+        --hint: var(--tg-theme-hint-color, #656d76);
+        --btn: var(--tg-theme-button-color, #1a73e8);
+        --btn-txt: var(--tg-theme-button-text-color, #ffffff);
+        --border: rgba(128,128,128,0.2);
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 12px 12px calc(76px + env(safe-area-inset-bottom)); font-size: 14px; }
+      .wrap { max-width: 820px; margin: 0 auto; }
+      .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding: 4px 2px; }
+      .h-title { font-size: 17px; font-weight: 800; }
+      .h-sub { font-size: 12px; color: var(--hint); }
+      .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+      .sec-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--hint); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+      .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      @media (max-width: 540px) { .grid-2 { grid-template-columns: 1fr; } }
+      label { display: block; font-size: 12px; font-weight: 600; color: var(--hint); margin-bottom: 4px; }
+      input, select { width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 16px; background: var(--bg); color: var(--text); font-family: inherit; }
+      input:focus, select:focus { outline: none; border-color: var(--btn); }
+      .btn { width: 100%; padding: 13px; border: none; border-radius: 12px; background: var(--btn); color: var(--btn-txt); font-size: 15px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+      .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+      .btn-sm { padding: 7px 11px; font-size: 12.5px; border-radius: 8px; width: auto; }
+      .btn-ok { background: #1e8e3e; color: #fff; }
+      .btn-err { background: #d93025; color: #fff; }
+      .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+      .stat-box { background: var(--bg); border-radius: 10px; padding: 10px; text-align: center; }
+      .stat-val { font-size: 17px; font-weight: 800; margin-bottom: 2px; }
+      .stat-lbl { font-size: 11px; color: var(--hint); }
+      .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 8px; }
+      .day-cell { background: var(--bg); border-radius: 8px; padding: 6px 2px; text-align: center; font-size: 11px; border: 1px solid var(--border); }
+      .day-cell.work { background: #e6f4ea; color: #137333; border-color: #34a853; font-weight: 700; }
+      .day-cell.night { background: #e8eaf6; color: #1a237e; border-color: #5c6bc0; font-weight: 700; }
+      .pill { display: inline-block; padding: 7px 12px; border-radius: 20px; border: 1px solid var(--border); background: var(--bg); font-size: 13px; margin: 3px; cursor: pointer; user-select: none; }
+      .pill.on { background: #1e8e3e; color: #fff; border-color: #1e8e3e; font-weight: 600; }
+      .list-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); gap: 8px; }
+      .list-row:last-child { border-bottom: none; }
+      .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: flex; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); z-index: 100; }
+      .nav-item { flex: 1; text-align: center; font-size: 11px; font-weight: 600; color: var(--hint); cursor: pointer; padding: 4px 2px; }
+      .nav-item.active { color: var(--btn); }
+      .nav-ico { font-size: 19px; display: block; margin-bottom: 2px; }
+      .toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); background: #202124; color: #fff; padding: 10px 16px; border-radius: 20px; font-size: 13px; font-weight: 600; z-index: 999; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.25); max-width: 90%; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <div id="toast" class="toast"></div>
+    <div class="wrap">
+      <div class="header">
+        <div><div class="h-title" id="hdrTenant">Загрузка...</div><div class="h-sub" id="hdrUser">Подключение к ERP</div></div>
+        <button type="button" class="btn btn-sm btn-ghost" onclick="loadBootstrap(true)">🔄</button>
+      </div>
+      <div id="screenError" class="card" style="display:none; text-align:center; padding:28px 16px;">
+        <div style="font-size:36px; margin-bottom:10px;">⛔</div>
+        <div style="font-size:16px; font-weight:800; margin-bottom:6px;">Доступ ограничен</div>
+        <div id="errText" style="color:var(--hint); font-size:13.5px; line-height:1.45;"></div>
+      </div>
+      <div id="tabHome" class="tab-view" style="display:none;">
+        <div id="cabinetCard" class="card" style="display:none;">
+          <div class="sec-title"><span>📅 Мой табель и начисления</span><span id="cabPeriod"></span></div>
+          <div class="grid-3" style="margin-bottom:10px;">
+            <div class="stat-box"><div class="stat-val" id="cabDay">0</div><div class="stat-lbl">☀️ Дневных</div></div>
+            <div class="stat-box"><div class="stat-val" id="cabNight">0</div><div class="stat-lbl">🌙 Ночных</div></div>
+            <div class="stat-box"><div class="stat-val" id="cabAdv">0 ₽</div><div class="stat-lbl">💸 Выплачено</div></div>
+          </div>
+          <div id="cabShiftsGrid" class="cal-days"></div>
+          <div id="cabOpsList" style="margin-top:10px;"></div>
+        </div>
+        <div id="quickActionsCard" class="card" style="display:none;">
+          <div class="sec-title"><span>⚡ Рабочие разделы</span></div>
+          <div class="grid-2" id="quickBtns"></div>
+        </div>
+      </div>
+      <div id="tabShift" class="tab-view" style="display:none;">
+        <div class="card">
+          <div class="sec-title"><span>✅ Закрытие смены</span><span id="csBadge" style="font-size:12px;"></span></div>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <div><label>Дата (ДД.ММ.ГГГГ)</label><input type="text" id="maCsDate" onchange="renderCsFields()"></div>
+            <div id="maCsShiftBox" style="display:none;"><label>Смена</label><select id="maCsShift" onchange="renderCsFields()"><option value="День">☀️ День</option><option value="Ночь">🌙 Ночь</option></select></div>
+          </div>
+          <div style="font-weight:700; margin:8px 0 6px;">1. Выручка по каналам оплаты</div><div id="maChanBox" class="grid-2"></div>
+          <div style="font-weight:700; margin:12px 0 6px;">2. Распределение по цехам (кассам)</div><div id="maCashBox" class="grid-2"></div>
+          <div id="maStaffSec"><div style="font-weight:700; margin:12px 0 6px;">3. Состав смены</div><div id="maStaffBox"></div></div>
+          <div style="margin-top:10px;"><label>Комментарий</label><input type="text" id="maCsComment" placeholder="Необязательно"></div>
+          <label style="display:flex; align-items:center; gap:8px; margin:12px 0; cursor:pointer;"><input type="checkbox" id="maCsTg" checked style="width:18px; height:18px;"> 📤 Отправить отчёт в Telegram</label>
+          <button type="button" class="btn btn-ok" id="maCsBtn" onclick="submitMaCloseShift()">✅ Закрыть смену</button>
+        </div>
+      </div>
+      <div id="tabFin" class="tab-view" style="display:none;">
+        <div class="card">
+          <div class="sec-title"><span>💸 Внести расход (ДДС)</span></div>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <div><label>Дата оплаты</label><input type="text" id="maFinDate"></div>
+            <div id="maFinWalletWrap"><label>Кошелёк списания</label><select id="maFinWallet"></select></div>
+          </div>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <div><label>Статья расхода</label><select id="maFinArt"></select></div>
+            <div><label>Сумма (₽)</label><input type="number" id="maFinAmt" placeholder="0" inputmode="decimal"></div>
+          </div>
+          <div class="grid-2" style="margin-bottom:12px;">
+            <div><label>Подкатегория</label><input type="text" id="maFinSub" placeholder="Закупка, хозтовары..."></div>
+            <div><label>Комментарий</label><input type="text" id="maFinCmt" placeholder="Детали / чек"></div>
+          </div>
+          <button type="button" class="btn" id="maFinBtn" onclick="submitMaFinance()">💾 Сохранить расход</button>
+        </div>
+      </div>
+      <div id="tabOps" class="tab-view" style="display:none;">
+        <div class="card">
+          <div class="sec-title"><span>💰 Аванс / Премия / Штраф</span></div>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <div><label>Дата</label><input type="text" id="maOpDate"></div>
+            <div><label>Тип операции</label><select id="maOpType"><option value="Аванс">💸 Аванс</option><option value="Премия">🏆 Премия</option><option value="Штраф">⚠️ Штраф</option></select></div>
+          </div>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <div><label>Сотрудник</label><select id="maOpEmp"></select></div>
+            <div><label>Сумма (₽)</label><input type="number" id="maOpAmt" placeholder="0" inputmode="decimal"></div>
+          </div>
+          <div class="grid-2" style="margin-bottom:12px;">
+            <div id="maOpWalWrap"><label>Кошелёк списания</label><select id="maOpWal"></select></div>
+            <div><label>Комментарий</label><input type="text" id="maOpCmt" placeholder="Необязательно"></div>
+          </div>
+          <button type="button" class="btn" id="maOpBtn" onclick="submitMaOp()">💾 Провести операцию</button>
+        </div>
+      </div>
+      <div id="tabBot" class="tab-view" style="display:none;">
+        <div class="card"><div class="sec-title"><span>📢 Чаты рассылки отчётов</span></div><div id="maChatsList"></div></div>
+        <div class="card">
+          <div class="sec-title"><span>👑 Владельцы</span><button type="button" class="btn btn-sm" onclick="genInvite('OWNER','','Совладелец','ALL')">+ Ссылка</button></div>
+          <div id="maOwnersList"></div>
+          <div id="maInviteOut" style="display:none; margin-top:10px; padding:10px; background:var(--bg); border-radius:8px; word-break:break-all; font-size:12px;"></div>
+        </div>
+        <div class="card">
+          <div class="sec-title"><span>👥 Сотрудники: приглашение и права</span></div>
+          <div class="grid-2" style="margin-bottom:8px;">
+            <div><label>Сотрудник</label><select id="maBotEmpSel" onchange="onBotEmpChange()"></select></div>
+            <div><label>Уровень доступа</label><select id="maBotPermSel">
+              <option value="my_cabinet">👤 Сотрудник (График и ЗП)</option>
+              <option value="close_shift,finance_exp,replacement,advance,shift_report,my_cabinet">📋 Администратор смены</option>
+              <option value="ALL">👔 Управляющий (Полный доступ)</option>
+              <option value="NONE">⛔ Перекрыть доступ</option>
+            </select></div>
+          </div>
+          <div class="grid-2">
+            <button type="button" class="btn btn-sm" onclick="genEmpInvite()">🔗 Ссылка-приглашение</button>
+            <button type="button" class="btn btn-sm btn-ok" onclick="saveEmpPermsNow()">💾 Сохранить права</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="nav" id="bottomNav" style="display:none;"></div>
+    <div id="formOverlay" style="display:none; position:fixed; inset:0; background:var(--bg); z-index:500; overflow-y:auto;">
+      <iframe id="formFrame" style="width:100%; height:100%; border:none;"></iframe>
+    </div>
+    <script>
+      var tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      if (tg) { tg.ready(); tg.expand(); }
+
+      var qp = new URLSearchParams(location.search);
+      var TENANT_CODE = qp.get('t') || '';
+      var CORE_URL = qp.get('core') || '';
+      var ALLOWED_CORE_PREFIX = 'https://script,google,com/macros/s/';
+      var bootData = null;
+      var curTabId = 'tabHome';
+      var CACHE_KEY = 'MA_BOOT_' + (TENANT_CODE || 'DEF');
+
+      window.onload = function() {
+        var today = fmtDate(new Date());
+        ['maCsDate', 'maFinDate', 'maOpDate'].forEach(function(id) { var el = document.getElementById(id); if (el) el.value = today; });
+        try {
+          var saved = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+          if (saved && saved.data) { applyBootstrap(saved.data); loadBootstrap(false, saved.rev); return; }
+        } catch (e) {}
+        loadBootstrap(true, 0);
+      };
+
+      function callMa(fn, args, clientRev, useIdemp) {
+        if (!CORE_URL || CORE_URL.indexOf(ALLOWED_CORE_PREFIX) !== 0) return Promise.reject(new Error('Некорректный адрес сервера ERP.'));
+        var payload = { miniapp: true, t: TENANT_CODE, initData: tg ? tg.initData : '', fn: fn, args: args || [], clientRev: clientRev || 0 };
+        if (useIdemp) payload.idempotencyKey = Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        return fetch(CORE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
+          .then(function(r) { return r.json(); }).then(function(res) { if (!res.ok) throw new Error(res.error || 'Ошибка сервера'); return res; });
+      }
+
+      function loadBootstrap(showSpinner, knownRev) {
+        if (showSpinner) document.getElementById('hdrUser').textContent = 'Синхронизация...';
+        callMa('bootstrap', [], knownRev || 0, false).then(function(res) {
+          if (res.notModified) { document.getElementById('hdrUser').textContent = bootData.userRole + ' • ' + bootData.userName; return; }
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ver: res.appVersion, rev: res.rev, data: res.result })); } catch (e) {}
+          applyBootstrap(res.result);
+        }).catch(function(err) {
+          document.querySelectorAll('.tab-view').forEach(function(v) { v.style.display = 'none'; });
+          document.getElementById('bottomNav').style.display = 'none';
+          document.getElementById('errText').textContent = err.message;
+          document.getElementById('screenError').style.display = 'block';
+        });
+      }
+
+      function applyBootstrap(d) {
+        bootData = d;
+        document.getElementById('screenError').style.display = 'none';
+        document.getElementById('hdrTenant').textContent = d.tenantName || 'ERP';
+        document.getElementById('hdrUser').textContent = d.userRole + ' • ' + d.userName;
+        var perms = d.perms || [], has = function(c) { return perms.indexOf(c) !== -1; };
+        var navItems = [{ id: 'tabHome', ico: '🏠', lbl: 'Главная' }];
+        if (has('close_shift')) navItems.push({ id: 'tabShift', ico: '✅', lbl: 'Смена' });
+        if (has('finance_exp')) navItems.push({ id: 'tabFin', ico: '💸', lbl: 'Расход' });
+        if (has('advance')) navItems.push({ id: 'tabOps', ico: '💰', lbl: 'Аванс' });
+        if (d.isOwner || has('directories')) navItems.push({ id: 'tabBot', ico: '🤖', lbl: 'Доступы' });
+        var navEl = document.getElementById('bottomNav');
+        navEl.innerHTML = navItems.map(function(n) { return '<div class="nav-item' + (n.id === curTabId ? ' active' : '') + '" id="nav_' + n.id + '" onclick="switchTab(\'' + n.id + '\')"><span class="nav-ico">' + n.ico + '</span>' + n.lbl + '</div>'; }).join('');
+        navEl.style.display = navItems.length > 1 ? 'flex' : 'none';
+        if (d.cabinet) {
+          document.getElementById('cabinetCard').style.display = 'block';
+          document.getElementById('cabPeriod').textContent = d.cabinet.sheetName;
+          document.getElementById('cabDay').textContent = d.cabinet.dayShifts;
+          document.getElementById('cabNight').textContent = d.cabinet.nightShifts;
+          document.getElementById('cabAdv').textContent = d.cabinet.advancePaid.toLocaleString('ru-RU') + ' ₽';
+          document.getElementById('cabShiftsGrid').innerHTML = (d.cabinet.shifts || []).map(function(s) {
+            var cls = (s.mark === 'Ночь' || s.mark === 'Сутки') ? 'day-cell night' : ((s.mark === 'День' || s.mark === 'Смена') ? 'day-cell work' : 'day-cell');
+            return '<div class="' + cls + '"><b>' + s.day + '</b><br>' + s.mark.slice(0, 3) + '</div>';
+          }).join('') || '<div style="grid-column:1/-1;color:var(--hint);font-size:12px;">Смены за этот месяц пока не отмечены</div>';
+          document.getElementById('cabOpsList').innerHTML = (d.cabinet.ops || []).map(function(op) { return '<div class="list-row"><div><b>' + op.type + '</b> (' + op.date + ')<div style="font-size:11.5px;color:var(--hint);">' + (op.comment || '') + '</div></div><b>' + op.amount.toLocaleString('ru-RU') + ' ₽</b></div>'; }).join('');
+        }
+        var fullForms = [
+          { code: 'replacement', page: 'ReplacementForm', lbl: '🤝 Разовая замена' }, { code: 'employee', page: 'Form', lbl: '👤 Сотрудники и ставки' },
+          { code: 'rates', page: 'RoleRatesForm', lbl: '💼 Ставки должностей' }, { code: 'mode_switch', page: 'ModeSwitchForm', lbl: '🌓 Режим 24/7 и пул' },
+          { code: 'create_month', page: 'MonthPicker_CREATE', lbl: '📅 Создать месяц' }, { code: 'calc_salary', page: 'MonthPicker_CALC', lbl: '💰 Расчёт зарплаты' },
+          { code: 'history', page: 'HistoryForm', lbl: '↩️ История операций' }, { code: 'calendar', page: 'CalendarForm', lbl: '📆 Платёжный календарь' },
+          { code: 'reports_fin', page: 'FinReportPicker', lbl: '📊 Отчёты ДДС и ОПиУ' }, { code: 'directories', page: 'DirectoriesForm', lbl: '🛠 Справочники' }
+        ].filter(function(f) { return has(f.code); });
+        if (fullForms.length > 0) {
+          document.getElementById('quickActionsCard').style.display = 'block';
+          document.getElementById('quickBtns').innerHTML = fullForms.map(function(f) { return '<button type="button" class="btn btn-ghost" style="justify-content:flex-start;padding:11px 12px;font-size:13.5px;" onclick="openFullForm(\'' + f.page + '\')">' + f.lbl + '</button>'; }).join('');
+        }
+        if (d.closeShift) renderCsFields();
+        if (d.finance) {
+          fillSel('maFinWallet', d.finance.wallets || []); fillSel('maFinArt', d.finance.articles || []); fillSel('maOpWal', d.finance.wallets || []);
+          if (d.modules && !d.modules.dds) { document.getElementById('maFinWalletWrap').style.display = 'none'; document.getElementById('maOpWalWrap').style.display = 'none'; }
+        }
+        if (d.system && d.system.activeStaff) {
+          var eSel = document.getElementById('maOpEmp'), bEmp = document.getElementById('maBotEmpSel'); eSel.innerHTML = ''; bEmp.innerHTML = '';
+          d.system.activeStaff.forEach(function(e) {
+            eSel.add(new Option(e.label, e.id));
+            var opt = new Option(e.label + (e.tgId ? ' [Привязан]' : ''), e.id); opt.setAttribute('data-perms', e.tgPerms || 'my_cabinet'); bEmp.add(opt);
+          });
+          onBotEmpChange();
+        }
+        if (d.directories) renderBotAccessPanel(d.directories);
+        switchTab(curTabId);
+      }
+
+      function switchTab(id) { curTabId = id; document.querySelectorAll('.tab-view').forEach(function(el) { el.style.display = (el.id === id) ? 'block' : 'none'; }); document.querySelectorAll('.nav-item').forEach(function(el) { el.classList.toggle('active', el.id === 'nav_' + id); }); }
+      function renderCsFields() {
+        if (!bootData || !bootData.closeShift) return;
+        var cs = bootData.closeShift, dStr = document.getElementById('maCsDate').value.trim(), p = dStr.split('.');
+        var mPack = (cs.monthsPack || {})[(p[1] || '') + '.' + (p[2] || '')] || { exists: false, days: {} };
+        var dInfo = (mPack.days && mPack.days[parseInt(p[0], 10)]) ? mPack.days[parseInt(p[0], 10)] : { is247: false, shifts: {} };
+        document.getElementById('maCsShiftBox').style.display = dInfo.is247 ? 'block' : 'none';
+        var shData = (dInfo.shifts && dInfo.shifts[dInfo.is247 ? document.getElementById('maCsShift').value : 'День']) || { existingChannels: {}, existingCashes: {}, staffGroups: {} };
+        document.getElementById('maChanBox').innerHTML = (cs.channels || []).map(function(c) { return '<div><label>' + c + '</label><input type="number" class="ma-ch" data-k="' + c + '" value="' + ((shData.existingChannels && shData.existingChannels[c]) || '') + '" placeholder="0" inputmode="decimal" oninput="recalcMaCs()"></div>'; }).join('');
+        document.getElementById('maCashBox').innerHTML = (cs.cashes || []).map(function(c) { return '<div><label>' + c + '</label><input type="number" class="ma-cs" data-k="' + c + '" value="' + ((shData.existingCashes && shData.existingCashes[c]) || '') + '" placeholder="0" inputmode="decimal" oninput="recalcMaCs()"></div>'; }).join('');
+        document.getElementById('maStaffBox').innerHTML = (cs.roles || []).map(function(rl) {
+          var list = (shData.staffGroups && shData.staffGroups[rl]) || []; if (!list.length) return '';
+          return '<div style="margin-bottom:6px;"><div style="font-size:11.5px;font-weight:700;color:var(--hint);">' + rl + '</div>' + list.map(function(emp) { return '<span class="pill' + (emp.worked ? ' on' : '') + '" data-k="' + rl + '|' + emp.name + '" onclick="this.classList.toggle(\'on\')">' + emp.name + '</span>'; }).join('') + '</div>';
+        }).join('') || '<div style="color:var(--hint);font-size:12px;">Нет сотрудников</div>';
+        recalcMaCs();
+      }
+      function recalcMaCs() {
+        var s1 = 0, s2 = 0;
+        document.querySelectorAll('.ma-ch').forEach(function(i) { s1 += parseFloat(i.value) || 0; });
+        document.querySelectorAll('.ma-cs').forEach(function(i) { s2 += parseFloat(i.value) || 0; });
+        var diff = Math.round((s1 - s2) * 100) / 100, b = document.getElementById('csBadge');
+        b.textContent = (diff === 0) ? ('✅ ' + s1.toLocaleString('ru-RU') + ' ₽') : ('⚠️ Разница: ' + diff + ' ₽');
+        b.style.color = (diff === 0) ? '#1e8e3e' : '#d93025'; document.getElementById('maCsBtn').disabled = (diff !== 0);
+      }
+      function submitMaCloseShift() {
+        var btn = document.getElementById('maCsBtn'); btn.disabled = true; var ch = {}, cs = {}, wk = {};
+        document.querySelectorAll('.ma-ch').forEach(function(i) { ch[i.getAttribute('data-k')] = parseFloat(i.value) || 0; });
+        document.querySelectorAll('.ma-cs').forEach(function(i) { cs[i.getAttribute('data-k')] = parseFloat(i.value) || 0; });
+        document.querySelectorAll('#maStaffBox .pill').forEach(function(p) { wk[p.getAttribute('data-k')] = p.classList.contains('on'); });
+        callMa('submitCloseShift', [{ date: document.getElementById('maCsDate').value.trim(), shift: document.getElementById('maCsShift').value, channels: ch, cashes: cs, worked: wk, comment: document.getElementById('maCsComment').value.trim(), sendTg: document.getElementById('maCsTg').checked }], 0, true)
+          .then(function(r) { showToast(r.result); loadBootstrap(false, 0); }).catch(function(e) { showToast('❌ ' + e.message); }).finally(function() { btn.disabled = false; });
+      }
+      function submitMaFinance() {
+        var amt = parseFloat(document.getElementById('maFinAmt').value) || 0; if (amt <= 0) { showToast('Укажите сумму > 0'); return; }
+        var btn = document.getElementById('maFinBtn'); btn.disabled = true; var d = document.getElementById('maFinDate').value.trim();
+        callMa('saveFinanceOperations', [{ mode: 'Расход', payDate: d, shift: 'День', walletFrom: document.getElementById('maFinWallet').value, walletTo: '', items: [{ article: document.getElementById('maFinArt').value, subcat: document.getElementById('maFinSub').value.trim(), amount: amt, pFrom: d, pTo: d, comment: document.getElementById('maFinCmt').value.trim() }] }], 0, true)
+          .then(function(r) { showToast(r.result); document.getElementById('maFinAmt').value = ''; loadBootstrap(false, 0); }).catch(function(e) { showToast('❌ ' + e.message); }).finally(function() { btn.disabled = false; });
+      }
+      function submitMaOp() {
+        var amt = parseFloat(document.getElementById('maOpAmt').value) || 0; if (amt <= 0) { showToast('Укажите сумму > 0'); return; }
+        var sel = document.getElementById('maOpEmp'), btn = document.getElementById('maOpBtn'); btn.disabled = true;
+        callMa('saveOperationSubmit', [{ date: document.getElementById('maOpDate').value.trim(), targetKey: sel.value, displayName: sel.options[sel.selectedIndex].text.split(' (')[0], opType: document.getElementById('maOpType').value, amount: amt, wallet: document.getElementById('maOpWal').value, comment: document.getElementById('maOpCmt').value.trim() }], 0, true)
+          .then(function(r) { showToast(r.result); document.getElementById('maOpAmt').value = ''; loadBootstrap(false, 0); }).catch(function(e) { showToast('❌ ' + e.message); }).finally(function() { btn.disabled = false; });
+      }
+      function renderBotAccessPanel(dir) {
+        var sp = dir.sysParams || {};
+        document.getElementById('maChatsList').innerHTML = (sp.tgChats || []).map(function(c) {
+          var stLbl = c.status === 'ACTIVE' ? '🟢 Вкл' : (c.status === 'PENDING' ? '🟡 Ждёт одобрения' : '⏸ Пауза');
+          var actBtn = c.status === 'ACTIVE' ? '<button class="btn btn-sm btn-ghost" onclick="updTgAccess({target:\'CHAT\',action:\'PAUSE\',chatId:\'' + c.id + '\'})">⏸</button>' : '<button class="btn btn-sm btn-ok" onclick="updTgAccess({target:\'CHAT\',action:\'RESUME\',chatId:\'' + c.id + '\'})">▶️</button>';
+          return '<div class="list-row"><div><b>' + c.title + '</b><div style="font-size:11.5px;color:var(--hint);">' + stLbl + '</div></div><div style="display:flex;gap:5px;">' + actBtn + '<button class="btn btn-sm btn-err" onclick="updTgAccess({target:\'CHAT\',action:\'REMOVE\',chatId:\'' + c.id + '\'})">✕</button></div></div>';
+        }).join('') || '<div style="color:var(--hint);font-size:12px;">Нет подключённых чатов</div>';
+        document.getElementById('maOwnersList').innerHTML = (sp.tgOwners || []).map(function(o) {
+          return '<div class="list-row"><div><b>' + o.name + '</b><div style="font-size:11px;color:var(--hint);">ID: ' + o.id + '</div></div><button class="btn btn-sm btn-err" onclick="updTgAccess({target:\'OWNER\',action:\'REMOVE\',tgId:\'' + o.id + '\'})">Удалить</button></div>';
+        }).join('') || '<div style="color:var(--hint);font-size:12px;">Нет владельцев</div>';
+      }
+      function onBotEmpChange() {
+        var sel = document.getElementById('maBotEmpSel'); if (!sel || sel.selectedIndex < 0) return;
+        var p = sel.options[sel.selectedIndex].getAttribute('data-perms') || 'my_cabinet', pSel = document.getElementById('maBotPermSel');
+        for (var i = 0; i < pSel.options.length; i++) { if (pSel.options[i].value === p) { pSel.value = p; break; } }
+      }
+      function genInvite(kind, empId, label, perms) {
+        callMa('createTelegramInviteLink', [{ kind: kind, empId: empId, label: label, perms: perms }], 0, false).then(function(r) {
+          var box = document.getElementById('maInviteOut'); box.style.display = 'block'; box.innerHTML = 'Ссылка (24ч):<br>' + r.result.link;
+          if (navigator.clipboard) navigator.clipboard.writeText(r.result.link); showToast('📋 Ссылка скопирована!');
+        }).catch(function(e) { showToast('❌ ' + e.message); });
+      }
+      function genEmpInvite() { var s = document.getElementById('maBotEmpSel'); if (s.value) genInvite('STAFF', s.value, s.options[s.selectedIndex].text, document.getElementById('maBotPermSel').value); }
+      function saveEmpPermsNow() { var s = document.getElementById('maBotEmpSel'); if (s.value) updTgAccess({ target: 'EMP', action: 'SET_PERMS', empId: s.value, perms: document.getElementById('maBotPermSel').value }); }
+      function updTgAccess(p) { callMa('manageTelegramAccessSubmit', [p], 0, false).then(function(r) { showToast(r.result); loadBootstrap(false, 0); }).catch(function(e) { showToast('❌ ' + e.message); }); }
+      function openFullForm(pageKey) {
+        document.getElementById('formOverlay').style.display = 'block';
+        if (tg && tg.BackButton) { tg.BackButton.show(); tg.BackButton.onClick(closeFullForm); }
+        callMa('getFormHtml', [pageKey], 0, false).then(function(r) {
+          var doc = document.getElementById('formFrame').contentWindow.document; doc.open(); doc.write(r.result); doc.close();
+        }).catch(function(e) { closeFullForm(); showToast('❌ ' + e.message); });
+      }
+      function closeFullForm() { document.getElementById('formOverlay').style.display = 'none'; if (tg && tg.BackButton) tg.BackButton.hide(); loadBootstrap(false, 0); }
+      function fillSel(id, arr) { var s = document.getElementById(id); s.innerHTML = ''; arr.forEach(function(v) { s.add(new Option(v, v)); }); }
+      function fmtDate(d) { return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + d.getFullYear(); }
+      function showToast(m) { var t = document.getElementById('toast'); t.textContent = m; t.style.display = 'block'; setTimeout(function() { t.style.display = 'none'; }, 3200); }
+    </script>
+  </body>
+</html>
