@@ -168,7 +168,7 @@
       var qp = new URLSearchParams(location.search);
       var TENANT_CODE = qp.get('t') || '';
       var CORE_URL = qp.get('core') || '';
-      var ALLOWED_CORE_PREFIX = 'https://script,google,com/macros/s/';
+      var ALLOWED_CORE_PREFIX = 'https://script.google.com/macros/s/';
       var bootData = null;
       var curTabId = 'tabHome';
       var CACHE_KEY = 'MA_BOOT_' + (TENANT_CODE || 'DEF');
@@ -332,7 +332,7 @@
         document.getElementById('formOverlay').style.display = 'block';
         if (tg && tg.BackButton) { tg.BackButton.show(); tg.BackButton.onClick(closeFullForm); }
         callMa('getFormHtml', [pageKey], 0, false).then(function(r) {
-          var doc = document.getElementById('formFrame').contentWindow.document; doc.open(); doc.write(r.result); doc.close();
+          document.getElementById('formFrame').srcdoc = r.result;
         }).catch(function(e) { closeFullForm(); showToast('❌ ' + e.message); });
       }
       function closeFullForm() { document.getElementById('formOverlay').style.display = 'none'; if (tg && tg.BackButton) tg.BackButton.hide(); loadBootstrap(false, 0); }
