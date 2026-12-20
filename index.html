@@ -85,7 +85,7 @@
         <div class="card">
           <div class="sec-title"><span>✅ Закрытие смены</span><span id="csBadge" style="font-size:12px;"></span></div>
           <div class="grid-2" style="margin-bottom:10px;">
-            <div><label>Дата (ДД.ММ.ГГГГ)</label><input type="text" id="maCsDate" onchange="renderCsFields()"></div>
+            <div><label>Дата смены</label><input type="date" id="maCsDate" onchange="renderCsFields()"></div>
             <div id="maCsShiftBox" style="display:none;"><label>Смена</label><select id="maCsShift" onchange="renderCsFields()"><option value="День">☀️ День</option><option value="Ночь">🌙 Ночь</option></select></div>
           </div>
           <div style="font-weight:700; margin:8px 0 6px;">1. Выручка по каналам оплаты</div><div id="maChanBox" class="grid-2"></div>
@@ -100,7 +100,7 @@
         <div class="card">
           <div class="sec-title"><span>💸 Внести расход (ДДС)</span></div>
           <div class="grid-2" style="margin-bottom:10px;">
-            <div><label>Дата оплаты</label><input type="text" id="maFinDate"></div>
+            <div><label>Дата оплаты</label><input type="date" id="maFinDate"></div>
             <div id="maFinWalletWrap"><label>Кошелёк списания</label><select id="maFinWallet"></select></div>
           </div>
           <div class="grid-2" style="margin-bottom:10px;">
@@ -118,7 +118,7 @@
         <div class="card">
           <div class="sec-title"><span>💰 Аванс / Премия / Штраф</span></div>
           <div class="grid-2" style="margin-bottom:10px;">
-            <div><label>Дата</label><input type="text" id="maOpDate"></div>
+            <div><label>Дата операции</label><input type="date" id="maOpDate"></div>
             <div><label>Тип операции</label><select id="maOpType"><option value="Аванс">💸 Аванс</option><option value="Премия">🏆 Премия</option><option value="Штраф">⚠️ Штраф</option></select></div>
           </div>
           <div class="grid-2" style="margin-bottom:10px;">
@@ -173,9 +173,15 @@
       var curTabId = 'tabHome';
       var CACHE_KEY = 'MA_BOOT_' + (TENANT_CODE || 'DEF');
 
+      function getRuDate(id) {
+        var v = (document.getElementById(id).value || '').trim();
+        if (v.indexOf('-') !== -1) { var p = v.split('-'); return p[2] + '.' + p[1] + '.' + p[0]; }
+        return v;
+      }
+
       window.onload = function() {
-        var today = fmtDate(new Date());
-        ['maCsDate', 'maFinDate', 'maOpDate'].forEach(function(id) { var el = document.getElementById(id); if (el) el.value = today; });
+        var todayIso = new Date().toISOString().slice(0, 10);
+        ['maCsDate', 'maFinDate', 'maOpDate'].forEach(function(id) { var el = document.getElementById(id); if (el) el.value = todayIso; });
         try {
           var saved = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
           if (saved && saved.data) { applyBootstrap(saved.data); loadBootstrap(false, saved.rev); return; }
@@ -195,6 +201,7 @@
         if (showSpinner) document.getElementById('hdrUser').textContent = 'Синхронизация...';
         callMa('bootstrap', [], knownRev || 0, false).then(function(res) {
           if (res.notModified) { document.getElementById('hdrUser').textContent = bootData.userRole + ' • ' + bootData.userName; return; }
+          res.result.appVersion = res.appVersion;
           try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ver: res.appVersion, rev: res.rev, data: res.result })); } catch (e) {}
           applyBootstrap(res.result);
         }).catch(function(err) {
@@ -262,7 +269,7 @@
       function switchTab(id) { curTabId = id; document.querySelectorAll('.tab-view').forEach(function(el) { el.style.display = (el.id === id) ? 'block' : 'none'; }); document.querySelectorAll('.nav-item').forEach(function(el) { el.classList.toggle('active', el.id === 'nav_' + id); }); }
       function renderCsFields() {
         if (!bootData || !bootData.closeShift) return;
-        var cs = bootData.closeShift, dStr = document.getElementById('maCsDate').value.trim(), p = dStr.split('.');
+        var cs = bootData.closeShift, dStr = getRuDate('maCsDate'), p = dStr.split('.');
         var mPack = (cs.monthsPack || {})[(p[1] || '') + '.' + (p[2] || '')] || { exists: false, days: {} };
         var dInfo = (mPack.days && mPack.days[parseInt(p[0], 10)]) ? mPack.days[parseInt(p[0], 10)] : { is247: false, shifts: {} };
         document.getElementById('maCsShiftBox').style.display = dInfo.is247 ? 'block' : 'none';
@@ -288,19 +295,19 @@
         document.querySelectorAll('.ma-ch').forEach(function(i) { ch[i.getAttribute('data-k')] = parseFloat(i.value) || 0; });
         document.querySelectorAll('.ma-cs').forEach(function(i) { cs[i.getAttribute('data-k')] = parseFloat(i.value) || 0; });
         document.querySelectorAll('#maStaffBox .pill').forEach(function(p) { wk[p.getAttribute('data-k')] = p.classList.contains('on'); });
-        callMa('submitCloseShift', [{ date: document.getElementById('maCsDate').value.trim(), shift: document.getElementById('maCsShift').value, channels: ch, cashes: cs, worked: wk, comment: document.getElementById('maCsComment').value.trim(), sendTg: document.getElementById('maCsTg').checked }], 0, true)
+        callMa('submitCloseShift', [{ date: getRuDate('maCsDate'), shift: document.getElementById('maCsShift').value, channels: ch, cashes: cs, worked: wk, comment: document.getElementById('maCsComment').value.trim(), sendTg: document.getElementById('maCsTg').checked }], 0, true)
           .then(function(r) { showToast(r.result); loadBootstrap(false, 0); }).catch(function(e) { showToast('❌ ' + e.message); }).finally(function() { btn.disabled = false; });
       }
       function submitMaFinance() {
         var amt = parseFloat(document.getElementById('maFinAmt').value) || 0; if (amt <= 0) { showToast('Укажите сумму > 0'); return; }
-        var btn = document.getElementById('maFinBtn'); btn.disabled = true; var d = document.getElementById('maFinDate').value.trim();
+        var btn = document.getElementById('maFinBtn'); btn.disabled = true; var d = getRuDate('maFinDate');
         callMa('saveFinanceOperations', [{ mode: 'Расход', payDate: d, shift: 'День', walletFrom: document.getElementById('maFinWallet').value, walletTo: '', items: [{ article: document.getElementById('maFinArt').value, subcat: document.getElementById('maFinSub').value.trim(), amount: amt, pFrom: d, pTo: d, comment: document.getElementById('maFinCmt').value.trim() }] }], 0, true)
           .then(function(r) { showToast(r.result); document.getElementById('maFinAmt').value = ''; loadBootstrap(false, 0); }).catch(function(e) { showToast('❌ ' + e.message); }).finally(function() { btn.disabled = false; });
       }
       function submitMaOp() {
         var amt = parseFloat(document.getElementById('maOpAmt').value) || 0; if (amt <= 0) { showToast('Укажите сумму > 0'); return; }
         var sel = document.getElementById('maOpEmp'), btn = document.getElementById('maOpBtn'); btn.disabled = true;
-        callMa('saveOperationSubmit', [{ date: document.getElementById('maOpDate').value.trim(), targetKey: sel.value, displayName: sel.options[sel.selectedIndex].text.split(' (')[0], opType: document.getElementById('maOpType').value, amount: amt, wallet: document.getElementById('maOpWal').value, comment: document.getElementById('maOpCmt').value.trim() }], 0, true)
+        callMa('saveOperationSubmit', [{ date: getRuDate('maOpDate'), targetKey: sel.value, displayName: sel.options[sel.selectedIndex].text.split(' (')[0], opType: document.getElementById('maOpType').value, amount: amt, wallet: document.getElementById('maOpWal').value, comment: document.getElementById('maOpCmt').value.trim() }], 0, true)
           .then(function(r) { showToast(r.result); document.getElementById('maOpAmt').value = ''; loadBootstrap(false, 0); }).catch(function(e) { showToast('❌ ' + e.message); }).finally(function() { btn.disabled = false; });
       }
       function renderBotAccessPanel(dir) {
@@ -335,9 +342,28 @@
           document.getElementById('formFrame').srcdoc = r.result;
         }).catch(function(e) { closeFullForm(); showToast('❌ ' + e.message); });
       }
-      function closeFullForm() { document.getElementById('formOverlay').style.display = 'none'; if (tg && tg.BackButton) tg.BackButton.hide(); loadBootstrap(false, 0); }
+      function openFullForm(pageKey) {
+        var ov = document.getElementById('formOverlay'), fr = document.getElementById('formFrame');
+        fr.srcdoc = '<!DOCTYPE html><html><body style="font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:90vh;color:#656d76;">⏳ Загрузка раздела...</body></html>';
+        ov.style.display = 'block';
+        if (tg && tg.BackButton) { tg.BackButton.show(); tg.BackButton.onClick(closeFullForm); }
+        var ver = (bootData && bootData.appVersion) ? bootData.appVersion : 'v3';
+        var fCacheKey = 'MA_FRM_' + ver + '_' + pageKey;
+        var cachedHtml = null;
+        try { cachedHtml = localStorage.getItem(fCacheKey); } catch (e) {}
+        if (cachedHtml) { fr.srcdoc = cachedHtml; return; }
+        callMa('getFormHtml', [pageKey], 0, false).then(function(r) {
+          try { localStorage.setItem(fCacheKey, r.result); } catch (e) {}
+          fr.srcdoc = r.result;
+        }).catch(function(e) { closeFullForm(); showToast('❌ ' + e.message); });
+      }
+      function closeFullForm() {
+        document.getElementById('formOverlay').style.display = 'none';
+        document.getElementById('formFrame').srcdoc = '';
+        if (tg && tg.BackButton) tg.BackButton.hide();
+        loadBootstrap(false, 0);
+      }
       function fillSel(id, arr) { var s = document.getElementById(id); s.innerHTML = ''; arr.forEach(function(v) { s.add(new Option(v, v)); }); }
-      function fmtDate(d) { return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + d.getFullYear(); }
       function showToast(m) { var t = document.getElementById('toast'); t.textContent = m; t.style.display = 'block'; setTimeout(function() { t.style.display = 'none'; }, 3200); }
     </script>
   </body>
