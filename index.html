@@ -147,6 +147,7 @@
               <option value="my_cabinet">👤 Сотрудник (График и ЗП)</option>
               <option value="close_shift,finance_exp,replacement,advance,shift_report,my_cabinet">📋 Администратор смены</option>
               <option value="ALL">👔 Управляющий (Полный доступ)</option>
+              <option value="REPORT_ONLY">📩 Только отчёты о смене (без ERP)</option>
               <option value="NONE">⛔ Перекрыть доступ</option>
             </select></div>
           </div>
@@ -179,36 +180,52 @@
         return v;
       }
 
+      var cachedSnap = null;
       window.onload = function() {
         var todayIso = new Date().toISOString().slice(0, 10);
         ['maCsDate', 'maFinDate', 'maOpDate'].forEach(function(id) { var el = document.getElementById(id); if (el) el.value = todayIso; });
-        try {
-          var saved = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
-          if (saved && saved.data) { applyBootstrap(saved.data); loadBootstrap(false, saved.rev); return; }
-        } catch (e) {}
-        loadBootstrap(true, 0);
+        try { cachedSnap = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) {}
+        loadBootstrap(true, (cachedSnap && cachedSnap.data) ? cachedSnap.rev : 0);
       };
+
+      function forceLockScreen(msg) {
+        cachedSnap = null;
+        try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
+        document.getElementById('formOverlay').style.display = 'none';
+        document.getElementById('formFrame').srcdoc = '';
+        if (tg && tg.BackButton) tg.BackButton.hide();
+        document.querySelectorAll('.tab-view').forEach(function(v) { v.style.display = 'none'; });
+        document.getElementById('bottomNav').style.display = 'none';
+        document.getElementById('hdrUser').textContent = 'Доступ закрыт';
+        document.getElementById('errText').textContent = msg;
+        document.getElementById('screenError').style.display = 'block';
+      }
 
       function callMa(fn, args, clientRev, useIdemp) {
         if (!CORE_URL || CORE_URL.indexOf(ALLOWED_CORE_PREFIX) !== 0) return Promise.reject(new Error('Некорректный адрес сервера ERP.'));
         var payload = { miniapp: true, t: TENANT_CODE, initData: tg ? tg.initData : '', fn: fn, args: args || [], clientRev: clientRev || 0 };
         if (useIdemp) payload.idempotencyKey = Date.now() + '_' + Math.random().toString(36).slice(2, 8);
         return fetch(CORE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
-          .then(function(r) { return r.json(); }).then(function(res) { if (!res.ok) throw new Error(res.error || 'Ошибка сервера'); return res; });
+          .then(function(r) { return r.json(); }).then(function(res) {
+            if (!res.ok) {
+              var errTxt = res.error || 'Ошибка сервера';
+              if (errTxt.indexOf('Доступ') !== -1 || errTxt.indexOf('Нет прав') !== -1 || errTxt.indexOf('уволен') !== -1) forceLockScreen(errTxt);
+              throw new Error(errTxt);
+            }
+            return res;
+          });
       }
 
       function loadBootstrap(showSpinner, knownRev) {
-        if (showSpinner) document.getElementById('hdrUser').textContent = 'Синхронизация...';
+        if (showSpinner) document.getElementById('hdrUser').textContent = 'Проверка доступа...';
         callMa('bootstrap', [], knownRev || 0, false).then(function(res) {
-          if (res.notModified) { document.getElementById('hdrUser').textContent = bootData.userRole + ' • ' + bootData.userName; return; }
+          if (res.notModified && cachedSnap && cachedSnap.data) { applyBootstrap(cachedSnap.data); return; }
           res.result.appVersion = res.appVersion;
-          try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ver: res.appVersion, rev: res.rev, data: res.result })); } catch (e) {}
+          cachedSnap = { ver: res.appVersion, rev: res.rev, data: res.result };
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify(cachedSnap)); } catch (e) {}
           applyBootstrap(res.result);
         }).catch(function(err) {
-          document.querySelectorAll('.tab-view').forEach(function(v) { v.style.display = 'none'; });
-          document.getElementById('bottomNav').style.display = 'none';
-          document.getElementById('errText').textContent = err.message;
-          document.getElementById('screenError').style.display = 'block';
+          forceLockScreen(err.message);
         });
       }
 
