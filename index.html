@@ -33,7 +33,7 @@
       label { display: block; font-size: 12px; font-weight: 600; color: var(--hint); margin-bottom: 5px; }
       input, select { width: 100%; height: 46px; padding: 0 13px; border: 1px solid var(--border); border-radius: 12px; font-size: 16px; background: var(--bg); color: var(--text); font-family: inherit; transition: border-color .15s; font-variant-numeric: tabular-nums; }
       body.dark input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.85); opacity: 0.85; }
-      select { appearance: none; -webkit-appearance: none; padding-right: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 13px center; background-size: 16px; }
+      select { appearance: none; -webkit-appearance: none; padding-right: 36px; background-image: linear-gradient(45deg, transparent 50%, var(--hint) 50%), linear-gradient(135deg, var(--hint) 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
       input:focus, select:focus { outline: none; border-color: var(--btn); }
       .btn { width: 100%; min-height: 48px; padding: 12px 16px; border: none; border-radius: 14px; background: var(--btn); color: var(--btn-txt); font-size: 15px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; transition: transform .1s, opacity .15s; }
       .btn:active { transform: scale(0.98); }
@@ -205,11 +205,11 @@
         var hint = tp.hint_color || (isDark ? '#8b9bb4' : '#6b7280');
         var btn = tp.button_color || '#2563eb';
         var btnTxt = tp.button_text_color || '#ffffff';
-        var selArrow = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%23' + (isDark ? '9ca3af' : '6b7280') + '\' stroke-width=\'2.4\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpolyline points=\'6 9 12 15 18 9\'%3E%3C/polyline%3E%3C/svg%3E")';
+        var arrowCol = isDark ? '#9ca3af' : '#6b7280';
         var css = ':root{color-scheme:' + (isDark ? 'dark' : 'light') + ';}body{background:' + bg + '!important;color:' + txt + '!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif!important;padding-bottom:24px!important;}';
-        css += 'select{appearance:none!important;-webkit-appearance:none!important;padding-right:36px!important;background-image:' + selArrow + '!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:16px!important;}';
+        css += 'select{appearance:none!important;-webkit-appearance:none!important;padding-right:36px!important;background-image:linear-gradient(45deg,transparent 50%,' + arrowCol + ' 50%),linear-gradient(135deg,' + arrowCol + ' 50%,transparent 50%)!important;background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%!important;background-size:5px 5px,5px 5px!important;background-repeat:no-repeat!important;}';
         if (isDark) {
-          css += '.card,.box,.section,.panel,.sec-box,.rate-row,.item-card,.version-card,.hist-item,.pay-card,.dir-card,.tab-bar,.tabs,.modal-box,.confirm-box,[style*="background:#fff"],[style*="background: #fff"],[style*="background:#ffffff"],[style*="background: #ffffff"],[style*="background:#f8f9fa"],[style*="background:#f1f3f4"],[style*="background:#f4f5f7"],[style*="background:#fafafa"],[style*="background:#f4f8fe"],[style*="background:#e8f5fd"]{background:' + card + '!important;color:' + txt + '!important;border-color:rgba(255,255,255,0.12)!important;}';
+          css += '.card,.box,.section,.panel,.sec-box,.rate-row,.temp-row,.item-card,.version-card,.hist-item,.pay-card,.dir-card,.tab-bar,.tabs,.modal-box,.confirm-box,[style*="background:#fff"],[style*="background: #fff"],[style*="background:#ffffff"],[style*="background: #ffffff"],[style*="background:#f8f9fa"],[style*="background:#f1f3f4"],[style*="background:#f4f5f7"],[style*="background:#fafafa"],[style*="background:#f4f8fe"],[style*="background:#e8f5fd"]{background:' + card + '!important;color:' + txt + '!important;border-color:rgba(255,255,255,0.12)!important;}';
           css += '.sec-box .rate-row,.tabs,.seg-ctrl,.temp-row{background:' + bg + '!important;}';
           css += '.tab-btn.active,.seg-opt input:checked + span{background:' + card + '!important;color:#60a5fa!important;}';
           css += '.seg-opt span{color:' + hint + '!important;}';
@@ -305,11 +305,28 @@
           });
       }
 
+      function purgeOldFormCaches(curVer) {
+        try {
+          var pref = 'MA_FRM_' + curVer + '_';
+          Object.keys(localStorage).forEach(function(k) {
+            if (k.indexOf('MA_FRM_') === 0 && k.indexOf(pref) !== 0) localStorage.removeItem(k);
+          });
+        } catch (e) {}
+      }
       function loadBootstrap(showSpinner, knownRev) {
         if (showSpinner) document.getElementById('hdrUser').textContent = 'Проверка доступа...';
         callMa('bootstrap', [], knownRev || 0, false).then(function(res) {
           document.getElementById('skeletonBox').style.display = 'none';
-          if (res.notModified && cachedSnap && cachedSnap.data) { applyBootstrap(cachedSnap.data); return; }
+          if (res.appVersion) purgeOldFormCaches(res.appVersion);
+          if (res.notModified && cachedSnap && cachedSnap.data) {
+            if (res.appVersion && cachedSnap.ver !== res.appVersion) {
+              cachedSnap.ver = res.appVersion;
+              cachedSnap.data.appVersion = res.appVersion;
+              try { localStorage.setItem(CACHE_KEY, JSON.stringify(cachedSnap)); } catch (e) {}
+            }
+            applyBootstrap(cachedSnap.data);
+            return;
+          }
           res.result.appVersion = res.appVersion;
           cachedSnap = { ver: res.appVersion, rev: res.rev, data: res.result };
           try { localStorage.setItem(CACHE_KEY, JSON.stringify(cachedSnap)); } catch (e) {}
