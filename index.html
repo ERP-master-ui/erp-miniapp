@@ -33,7 +33,7 @@
       label { display: block; font-size: 12px; font-weight: 600; color: var(--hint); margin-bottom: 5px; }
       input, select { width: 100%; height: 46px; padding: 0 13px; border: 1px solid var(--border); border-radius: 12px; font-size: 16px; background: var(--bg); color: var(--text); font-family: inherit; transition: border-color .15s; font-variant-numeric: tabular-nums; }
       body.dark input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.85); opacity: 0.85; }
-      select { appearance: none; -webkit-appearance: none; padding-right: 36px; background-image: linear-gradient(45deg, transparent 50%, var(--hint) 50%), linear-gradient(135deg, var(--hint) 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+      select { appearance: none; -webkit-appearance: none; padding-right: 36px; background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; }
       input:focus, select:focus { outline: none; border-color: var(--btn); }
       .btn { width: 100%; min-height: 48px; padding: 12px 16px; border: none; border-radius: 14px; background: var(--btn); color: var(--btn-txt); font-size: 15px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; transition: transform .1s, opacity .15s; }
       .btn:active { transform: scale(0.98); }
@@ -205,7 +205,8 @@
         var hint = tp.hint_color || (isDark ? '#8b9bb4' : '#6b7280');
         var btn = tp.button_color || '#2563eb';
         var btnTxt = tp.button_text_color || '#ffffff';
-        var arrowSvg = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="' + (isDark ? '#9ca3af' : '#6b7280') + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>');
+        var svgNs = 'http://www.w3.org/2000/svg';
+        var arrowSvg = encodeURIComponent('<svg xmlns="' + svgNs + '" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="' + (isDark ? '#a3b1c6' : '#6b7280') + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>');
         var css = ':root{color-scheme:' + (isDark ? 'dark' : 'light') + ';}body{background:' + bg + '!important;color:' + txt + '!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif!important;padding-bottom:24px!important;}';
         css += 'select{appearance:none!important;-webkit-appearance:none!important;padding-right:36px!important;background-image:url("data:image/svg+xml,' + arrowSvg + '")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:16px!important;}';
         if (isDark) {
@@ -217,7 +218,7 @@
           css += '.edit-banner{background:rgba(245,158,11,0.16)!important;border-color:rgba(245,158,11,0.4)!important;color:#fbbf24!important;}';
           css += 'input,select,textarea{background:' + bg + '!important;color:' + txt + '!important;border-color:rgba(255,255,255,0.18)!important;font-size:16px!important;}';
           css += 'input:disabled{background:rgba(255,255,255,0.04)!important;color:' + hint + '!important;}';
-          css += 'input[type="date"]{color-scheme:dark!important;}input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(0.85)!important;opacity:0.85!important;}';
+          css += 'input[type="date"]{color-scheme:dark!important;}';
           css += 'label,.hint,.sub,.muted,.lbl,.chk-lbl,[style*="color:#5f6368"],[style*="color:#666"],[style*="color:#777"],[style*="color:#202124"]{color:' + hint + '!important;}';
           css += '.chk-lbl,h1,h2,h3,h4,b,strong,td,th,.rate-name,[style*="color:#333"]{color:' + txt + '!important;}';
           css += '.sec-head[style*="color:#1967d2"]{color:#60a5fa!important;}.sec-head[style*="color:#0077b5"]{color:#38bdf8!important;}';
@@ -230,6 +231,14 @@
         css += '.btn-primary,button.primary{background:' + btn + '!important;color:' + btnTxt + '!important;}';
         return css;
       }
+      function applyRootSelectArrow() {
+        var isDark = !!(tg && tg.colorScheme === 'dark');
+        var svgNs = 'http://' + 'www.' + 'w3.' + 'org/2000/svg';
+        var svg = encodeURIComponent('<svg xmlns="' + svgNs + '" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="' + (isDark ? '#a3b1c6' : '#6b7280') + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>');
+        var st = document.getElementById('root-sel-style');
+        if (!st) { st = document.createElement('style'); st.id = 'root-sel-style'; document.head.appendChild(st); }
+        st.textContent = 'select{background-image:url("data:image/svg+xml,' + svg + '")!important;}';
+      }
       function syncIframeTheme() {
         try {
           var doc = document.getElementById('formFrame').contentDocument;
@@ -239,11 +248,14 @@
           st.textContent = buildFormThemeCss();
         } catch (e) {}
       }
+      applyRootSelectArrow();
       if (tg) {
         tg.ready(); tg.expand();
         if (tg.colorScheme === 'dark') document.body.classList.add('dark');
+        applyRootSelectArrow();
         if (tg.onEvent) tg.onEvent('themeChanged', function() {
           document.body.classList.toggle('dark', tg.colorScheme === 'dark');
+          applyRootSelectArrow();
           syncIframeTheme();
         });
       }
