@@ -39,6 +39,12 @@
       .btn:active { transform: scale(0.98); }
       .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
       .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 12.5px; border-radius: 10px; width: auto; }
+      .btn-icon { width: 38px; height: 38px; min-height: 38px; padding: 0; border-radius: 12px; flex-shrink: 0; }
+      .spin-ico { animation: spin 0.8s linear infinite; }
+      @keyframes spin { 100% { transform: rotate(360deg); } }
+      .cab-nav { display: inline-flex; align-items: center; gap: 6px; text-transform: none; letter-spacing: 0; }
+      .cab-arr { border: 1px solid var(--border); background: var(--bg); color: var(--text); width: 26px; height: 26px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+      .alert-card { background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.32); border-radius: 14px; padding: 11px 13px; margin-bottom: 12px; font-size: 12.5px; line-height: 1.4; }
       .btn-ok { background: linear-gradient(135deg, #16a34a, #15803d); color: #fff; box-shadow: 0 4px 12px rgba(22,163,74,0.22); }
       .btn-err { background: rgba(220,38,38,0.12); color: #dc2626; }
       .btn-ghost { background: var(--soft); border: 1px solid var(--border); color: var(--text); }
@@ -78,7 +84,9 @@
             <div class="h-badge" id="hdrUser">Проверка доступа...</div>
           </div>
         </div>
-        <button type="button" class="btn btn-sm btn-ghost" onclick="haptic('light');loadBootstrap(true)" title="Обновить">🔄</button>
+        <button type="button" id="refreshBtn" class="btn btn-icon btn-ghost" onclick="manualRefreshAll(this)" title="Обновить">
+          <svg id="refreshIco" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        </button>
       </div>
 
       <div id="skeletonBox">
@@ -93,8 +101,16 @@
       </div>
 
       <div id="tabHome" class="tab-view" style="display:none;">
+        <div id="homeAlertsBox" style="display:none;"></div>
         <div id="cabinetCard" class="card" style="display:none;">
-          <div class="sec-title"><span>📅 Мой табель и выплаты</span><span id="cabPeriod"></span></div>
+          <div class="sec-title">
+            <span>📅 Мой табель</span>
+            <span class="cab-nav">
+              <button type="button" class="cab-arr" onclick="shiftCabMonth(-1)">◄</button>
+              <span id="cabPeriod" style="font-weight:700; color:var(--text);"></span>
+              <button type="button" class="cab-arr" onclick="shiftCabMonth(1)">►</button>
+            </span>
+          </div>
           <div class="grid-3">
             <div class="stat-box"><div class="stat-val" id="cabDay">0</div><div class="stat-lbl">☀️ Дневных</div></div>
             <div class="stat-box"><div class="stat-val" id="cabNight">0</div><div class="stat-lbl">🌙 Ночных</div></div>
@@ -103,12 +119,16 @@
           <div id="cabShiftsGrid" class="cal-days"></div>
           <div id="cabOpsList" style="margin-top:10px;"></div>
         </div>
-        <div id="quickActionsCard" class="card" style="display:none;">
-          <div class="sec-title"><span>⚡ Рабочие разделы</span></div>
-          <div class="grid-2" id="quickBtns"></div>
+        <div id="staffActionsCard" class="card" style="display:none;">
+          <div class="sec-title"><span>👥 Персонал и смены</span></div>
+          <div class="grid-2" id="staffBtns"></div>
+        </div>
+        <div id="finActionsCard" class="card" style="display:none;">
+          <div class="sec-title"><span>💳 Финансы и управление</span></div>
+          <div class="grid-2" id="finBtns"></div>
         </div>
       </div>
-
+      
       <div id="tabShift" class="tab-view" style="display:none;">
         <div class="card">
           <div class="sec-title"><span>✅ Закрытие смены</span></div>
@@ -328,9 +348,29 @@
           });
         } catch (e) {}
       }
+      function manualRefreshAll(btn) {
+        if (btn && btn.disabled) return;
+        haptic('light');
+        if (btn) btn.disabled = true;
+        var ico = document.getElementById('refreshIco');
+        if (ico) ico.classList.add('spin-ico');
+        try {
+          Object.keys(localStorage).forEach(function(k) {
+            if (k.indexOf('MA_FRM_') === 0) localStorage.removeItem(k);
+          });
+        } catch (e) {}
+        loadBootstrap(true, 0).then(function() {
+          haptic('ok');
+          showToast('✅ Данные и шаблоны форм обновлены');
+        }).finally(function() {
+          if (btn) btn.disabled = false;
+          if (ico) ico.classList.remove('spin-ico');
+        });
+      }
+
       function loadBootstrap(showSpinner, knownRev) {
         if (showSpinner) document.getElementById('hdrUser').textContent = 'Проверка доступа...';
-        callMa('bootstrap', [], knownRev || 0, false).then(function(res) {
+        return callMa('bootstrap', [], knownRev || 0, false).then(function(res) {
           document.getElementById('skeletonBox').style.display = 'none';
           if (res.appVersion) purgeOldFormCaches(res.appVersion);
           if (res.notModified && cachedSnap && cachedSnap.data) {
@@ -347,6 +387,34 @@
           try { localStorage.setItem(CACHE_KEY, JSON.stringify(cachedSnap)); } catch (e) {}
           applyBootstrap(res.result);
         }).catch(function(err) { forceLockScreen(err.message); });
+      }
+
+      function renderCabinetCard(cab) {
+        if (!cab) return;
+        document.getElementById('cabinetCard').style.display = 'block';
+        document.getElementById('cabPeriod').textContent = cab.sheetName;
+        document.getElementById('cabDay').textContent = cab.dayShifts;
+        document.getElementById('cabNight').textContent = cab.nightShifts;
+        document.getElementById('cabAdv').textContent = cab.advancePaid.toLocaleString('ru-RU') + ' ₽';
+        document.getElementById('cabShiftsGrid').innerHTML = (cab.shifts || []).map(function(s) {
+          var cls = (s.mark === 'Ночь' || s.mark === 'Сутки') ? 'day-cell night' : ((s.mark === 'День' || s.mark === 'Смена') ? 'day-cell work' : 'day-cell');
+          return '<div class="' + cls + '"><b>' + s.day + '</b><br>' + s.mark.slice(0, 3) + '</div>';
+        }).join('') || '<div style="grid-column:1/-1;color:var(--hint);font-size:12px;">Смены за этот месяц пока не отмечены</div>';
+        document.getElementById('cabOpsList').innerHTML = (cab.ops || []).map(function(op) { return '<div class="list-row"><div><b>' + op.type + '</b> (' + op.date + ')<div style="font-size:11.5px;color:var(--hint);">' + (op.comment || '') + '</div></div><b>' + op.amount.toLocaleString('ru-RU') + ' ₽</b></div>'; }).join('');
+      }
+
+      function shiftCabMonth(delta) {
+        if (!bootData || !bootData.cabinet || !bootData.cabinet.period) return;
+        haptic('light');
+        var p = bootData.cabinet.period.split('.');
+        var m = parseInt(p[0], 10) + delta, y = parseInt(p[1], 10);
+        if (m < 1) { m = 12; y--; } else if (m > 12) { m = 1; y++; }
+        var nextPer = ('0' + m).slice(-2) + '.' + y;
+        document.getElementById('cabPeriod').textContent = '⏳...';
+        callMa('getMiniAppPersonalCabinet', [nextPer], 0, false).then(function(r) {
+          bootData.cabinet = r.result;
+          renderCabinetCard(r.result);
+        }).catch(function(e) { haptic('err'); showToast('❌ ' + e.message); });
       }
 
       function applyBootstrap(d) {
@@ -368,36 +436,36 @@
         navEl.innerHTML = navItems.map(function(n) { return '<div class="nav-item' + (n.id === curTabId ? ' active' : '') + '" id="nav_' + n.id + '" onclick="switchTab(\'' + n.id + '\')"><span class="nav-ico">' + n.ico + '</span>' + n.lbl + '</div>'; }).join('');
         navEl.style.display = navItems.length > 1 ? 'flex' : 'none';
 
-        if (d.cabinet) {
-          document.getElementById('cabinetCard').style.display = 'block';
-          document.getElementById('cabPeriod').textContent = d.cabinet.sheetName;
-          document.getElementById('cabDay').textContent = d.cabinet.dayShifts;
-          document.getElementById('cabNight').textContent = d.cabinet.nightShifts;
-          document.getElementById('cabAdv').textContent = d.cabinet.advancePaid.toLocaleString('ru-RU') + ' ₽';
-          document.getElementById('cabShiftsGrid').innerHTML = (d.cabinet.shifts || []).map(function(s) {
-            var cls = (s.mark === 'Ночь' || s.mark === 'Сутки') ? 'day-cell night' : ((s.mark === 'День' || s.mark === 'Смена') ? 'day-cell work' : 'day-cell');
-            return '<div class="' + cls + '"><b>' + s.day + '</b><br>' + s.mark.slice(0, 3) + '</div>';
-          }).join('') || '<div style="grid-column:1/-1;color:var(--hint);font-size:12px;">Смены за этот месяц пока не отмечены</div>';
-          document.getElementById('cabOpsList').innerHTML = (d.cabinet.ops || []).map(function(op) { return '<div class="list-row"><div><b>' + op.type + '</b> (' + op.date + ')<div style="font-size:11.5px;color:var(--hint);">' + (op.comment || '') + '</div></div><b>' + op.amount.toLocaleString('ru-RU') + ' ₽</b></div>'; }).join('');
-        }
-        var fullForms = [
+        renderCabinetCard(d.cabinet);
+
+        var staffForms = [
           { code: 'replacement', page: 'ReplacementForm', ico: '🤝', lbl: 'Разовая замена' },
           { code: 'employee', page: 'Form', ico: '👤', lbl: 'Сотрудники и ставки' },
           { code: 'rates', page: 'RoleRatesForm', ico: '💼', lbl: 'Ставки должностей' },
           { code: 'mode_switch', page: 'ModeSwitchForm', ico: '🌓', lbl: 'Режим 24/7 и пул' },
           { code: 'create_month', page: 'MonthPicker_CREATE', ico: '📅', lbl: 'Создать месяц' },
-          { code: 'calc_salary', page: 'MonthPicker_CALC', ico: '💰', lbl: 'Расчёт зарплаты' },
+          { code: 'calc_salary', page: 'MonthPicker_CALC', ico: '💰', lbl: 'Расчёт зарплаты' }
+        ].filter(function(f) { return has(f.code); });
+
+        var finForms = [
           { code: 'history', page: 'HistoryForm', ico: '↩️', lbl: 'История операций' },
           { code: 'calendar', page: 'CalendarForm', ico: '📆', lbl: 'Платёжный календарь' },
           { code: 'reports_fin', page: 'FinReportPicker', ico: '📊', lbl: 'Отчёты ДДС и ОПиУ' },
           { code: 'directories', page: 'DirectoriesForm', ico: '🛠', lbl: 'Справочники' }
         ].filter(function(f) { return has(f.code); });
-        if (fullForms.length > 0) {
-          document.getElementById('quickActionsCard').style.display = 'block';
-          document.getElementById('quickBtns').innerHTML = fullForms.map(function(f) {
+
+        var renderTiles = function(arr) {
+          return arr.map(function(f) {
             return '<button type="button" class="tile" onclick="openFullForm(\'' + f.page + '\')"><div class="tile-ico">' + f.ico + '</div><div class="tile-lbl">' + f.lbl + '</div></button>';
           }).join('');
-        }
+        };
+
+        document.getElementById('staffActionsCard').style.display = staffForms.length ? 'block' : 'none';
+        if (staffForms.length) document.getElementById('staffBtns').innerHTML = renderTiles(staffForms);
+
+        document.getElementById('finActionsCard').style.display = finForms.length ? 'block' : 'none';
+        if (finForms.length) document.getElementById('finBtns').innerHTML = renderTiles(finForms);
+        
         if (d.closeShift) renderCsFields();
         if (d.finance) {
           fillSel('maFinWallet', d.finance.wallets || []); fillSel('maFinArt', d.finance.articles || []); fillSel('maOpWal', d.finance.wallets || []);
