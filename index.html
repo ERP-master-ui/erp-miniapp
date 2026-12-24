@@ -890,7 +890,7 @@
           var oldTxt = btn ? btn.textContent : '';
           if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
           callMa('manageTelegramAccessSubmit', [p], 0, false).then(function(r) {
-            haptic('ok'); showToast(r.result); loadBootstrap(false, 0);
+            haptic('ok'); showToast(r.result); return loadBootstrap(false, 0);
           }).catch(function(e) { haptic('err'); showToast('❌ ' + e.message); })
             .finally(function() { if (btn) { btn.disabled = false; btn.textContent = oldTxt; } });
         };
