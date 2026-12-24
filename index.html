@@ -214,13 +214,16 @@
 
       <div id="tabOps" class="tab-view" style="display:none;">
         <div class="card">
-          <div class="sec-title"><span>💰 Аванс / Премия / Штраф</span></div>
+          <div class="sec-title"><span>💰 Выплаты, премии и штрафы</span></div>
           <div class="grid-2 form-grid" style="margin-bottom:10px;">
-            <div><label>Дата операции</label><input type="date" id="maOpDate"></div>
-            <div><label>Тип операции</label><select id="maOpType" onchange="onMaOpTypeChange()"><option value="Аванс">💸 Аванс</option><option value="Премия">🏆 Премия</option><option value="Штраф">⚠️ Штраф</option></select></div>
+            <div><label>Дата операции</label><input type="date" id="maOpDate" onchange="syncMaOpPeriod(false)"></div>
+            <div><label>Тип операции</label><select id="maOpType" onchange="onMaOpTypeChange()"><option value="Аванс">💸 Аванс</option><option value="Выплата ЗП">💵 Выплата ЗП</option><option value="Премия">🏆 Премия</option><option value="Штраф">⚠️ Штраф</option></select></div>
           </div>
           <div class="grid-2 form-grid" style="margin-bottom:10px;">
             <div><label>Сотрудник</label><select id="maOpEmp"></select></div>
+            <div><label>За какой месяц (расчётный)</label><select id="maOpPeriod"></select></div>
+          </div>
+          <div class="grid-2 form-grid" style="margin-bottom:10px;">
             <div>
               <label>Сумма (₽)</label>
               <input type="number" id="maOpAmt" placeholder="0" inputmode="decimal" onfocus="this.select()">
@@ -230,11 +233,9 @@
                 <button type="button" class="amt-chip" onclick="addMaOpAmt(5000)">+5 000</button>
               </div>
             </div>
-          </div>
-          <div class="grid-2 form-grid" style="margin-bottom:14px;">
             <div id="maOpWalWrap"><label>Кошелёк списания</label><select id="maOpWal"></select></div>
-            <div><label>Комментарий</label><input type="text" id="maOpCmt" placeholder="Необязательно"></div>
           </div>
+          <div style="margin-bottom:14px;"><label>Комментарий</label><input type="text" id="maOpCmt" placeholder="Необязательно"></div>
           <button type="button" class="btn" id="maOpBtn" onclick="submitMaOp()">💾 Провести операцию</button>
         </div>
       </div>
@@ -394,9 +395,32 @@
         return v;
       }
 
+      function fillPeriodSelect(selId, baseDate) {
+        var sel = document.getElementById(selId);
+        if (!sel) return;
+        var mNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+        var d = baseDate || new Date();
+        sel.innerHTML = '';
+        for (var off = -2; off <= 1; off++) {
+          var dt = new Date(d.getFullYear(), d.getMonth() + off, 1);
+          var val = ('0' + (dt.getMonth() + 1)).slice(-2) + '.' + dt.getFullYear();
+          sel.add(new Option(mNames[dt.getMonth()] + ' ' + dt.getFullYear(), val));
+        }
+      }
+      function syncMaOpPeriod(forcePrevOnSal) {
+        var iso = document.getElementById('maOpDate').value;
+        var p = iso ? iso.split('-') : [];
+        var dt = (p.length === 3) ? new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10)) : new Date();
+        fillPeriodSelect('maOpPeriod', dt);
+        var t = document.getElementById('maOpType').value;
+        var usePrev = (t === 'Выплата ЗП' && (forcePrevOnSal || dt.getDate() <= 15));
+        var targetDt = usePrev ? new Date(dt.getFullYear(), dt.getMonth() - 1, 1) : dt;
+        document.getElementById('maOpPeriod').value = ('0' + (targetDt.getMonth() + 1)).slice(-2) + '.' + targetDt.getFullYear();
+      }
       window.onload = function() {
         var todayIso = new Date().toISOString().slice(0, 10);
         ['maCsDate', 'maFinDate', 'maOpDate'].forEach(function(id) { var el = document.getElementById(id); if (el) el.value = todayIso; });
+        syncMaOpPeriod(false);
         try { cachedSnap = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) {}
         loadBootstrap(true, (cachedSnap && cachedSnap.data) ? cachedSnap.rev : 0);
       };
@@ -521,7 +545,7 @@
         var navItems = [{ id: 'tabHome', ico: '🏠', lbl: 'Главная' }];
         if (has('close_shift')) navItems.push({ id: 'tabShift', ico: '✅', lbl: 'Смена' });
         if (has('finance_exp')) navItems.push({ id: 'tabFin', ico: '💸', lbl: 'Расход' });
-        if (has('advance')) navItems.push({ id: 'tabOps', ico: '💰', lbl: 'Аванс' });
+        if (has('advance')) navItems.push({ id: 'tabOps', ico: '💰', lbl: 'Выплаты' });
         if (d.isOwner || has('directories')) navItems.push({ id: 'tabBot', ico: '🤖', lbl: 'Доступы' });
         var navEl = document.getElementById('bottomNav');
         navEl.innerHTML = navItems.map(function(n) { return '<div class="nav-item' + (n.id === curTabId ? ' active' : '') + '" id="nav_' + n.id + '" onclick="switchTab(\'' + n.id + '\')"><span class="nav-ico">' + n.ico + '</span>' + n.lbl + '</div>'; }).join('');
@@ -746,6 +770,7 @@
         var t = document.getElementById('maOpType').value;
         var hasDds = !(bootData && bootData.modules && !bootData.modules.dds);
         document.getElementById('maOpWalWrap').style.display = (hasDds && t !== 'Штраф') ? 'block' : 'none';
+        syncMaOpPeriod(t === 'Выплата ЗП');
       }
       function addMaOpAmt(delta) {
         haptic('light');
@@ -757,7 +782,7 @@
         if (amt <= 0) { haptic('err'); showToast('Укажите сумму > 0'); return; }
         var sel = document.getElementById('maOpEmp'), btn = document.getElementById('maOpBtn'), oldTxt = btn.textContent;
         btn.disabled = true; btn.textContent = '⏳ Проведение...';
-        callMa('saveOperationSubmit', [{ date: getRuDate('maOpDate'), targetKey: sel.value, displayName: sel.options[sel.selectedIndex].text.split(' (')[0], opType: document.getElementById('maOpType').value, amount: amt, wallet: document.getElementById('maOpWal').value, comment: document.getElementById('maOpCmt').value.trim() }], 0, true)
+        callMa('saveOperationSubmit', [{ date: getRuDate('maOpDate'), period: document.getElementById('maOpPeriod').value, targetKey: sel.value, displayName: sel.options[sel.selectedIndex].text.split(' (')[0], opType: document.getElementById('maOpType').value, amount: amt, wallet: document.getElementById('maOpWal').value, comment: document.getElementById('maOpCmt').value.trim() }], 0, true)
           .then(function(r) {
             haptic('ok'); showToast(r.result);
             document.getElementById('maOpAmt').value = '';
