@@ -81,6 +81,10 @@
       .ac-list { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px); background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.16); max-height: 175px; overflow-y: auto; z-index: 120; padding: 4px; }
       .ac-item { padding: 9px 11px; border-radius: 8px; font-size: 13.5px; font-weight: 600; color: var(--text); cursor: pointer; }
       .ac-item:active, .ac-item:hover { background: var(--soft); color: var(--btn); }
+      .perm-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; padding: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; }
+      .perm-chk { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--text); margin: 0; cursor: pointer; }
+      .perm-chk input[type="checkbox"] { width: 17px; height: 17px; margin: 0; flex-shrink: 0; accent-color: var(--btn); }
+      @media (max-width: 480px) { .perm-grid { grid-template-columns: 1fr; } }
       .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: flex; padding: 6px 6px calc(8px + env(safe-area-inset-bottom)); z-index: 100; backdrop-filter: blur(12px); }
       .nav-item { flex: 1; text-align: center; font-size: 11px; font-weight: 700; color: var(--hint); cursor: pointer; padding: 5px 2px; border-radius: 12px; transition: color .15s; }
       .nav-item.active { color: var(--btn); }
@@ -235,29 +239,51 @@
       </div>
 
       <div id="tabBot" class="tab-view" style="display:none;">
-        <div class="card"><div class="sec-title"><span>📢 Чаты рассылки отчётов</span></div><div id="maChatsList"></div></div>
+        <div id="maInviteOut" class="card" style="display:none; border-color:rgba(37,99,235,0.4);"></div>
+
         <div class="card">
-          <div class="sec-title"><span>👑 Владельцы</span><button type="button" class="btn btn-sm" onclick="genInvite('OWNER','','Совладелец','ALL')">+ Ссылка</button></div>
-          <div id="maOwnersList"></div>
-          <div id="maInviteOut" style="display:none; margin-top:10px; padding:11px; background:var(--bg); border-radius:10px; word-break:break-all; font-size:12px; border:1px solid var(--border);"></div>
-        </div>
-        <div class="card">
-          <div class="sec-title"><span>👥 Сотрудники: приглашение и права</span></div>
-          <div class="grid-2 form-grid" style="margin-bottom:10px;">
+          <div class="sec-title"><span>👥 Сотрудники (штат)</span></div>
+          <div class="grid-2 form-grid">
             <div><label>Сотрудник</label><select id="maBotEmpSel" onchange="onBotEmpChange()"></select></div>
-            <div><label>Уровень доступа</label><select id="maBotPermSel">
+            <div><label>Уровень доступа</label><select id="maBotPermSel" onchange="onPermPresetChange('emp')">
               <option value="my_cabinet">👤 Сотрудник (График и ЗП)</option>
-              <option value="close_shift,finance_exp,replacement,advance,shift_report,my_cabinet">📋 Администратор смены</option>
+              <option value="close_shift,finance_exp,replacement,advance,shift_report,my_cabinet,calendar">📋 Администратор смены</option>
               <option value="ALL">👔 Управляющий (Полный доступ)</option>
-              <option value="REPORT_ONLY">📩 Только отчёты о смене (без ERP)</option>
+              <option value="REPORT_ONLY">📩 Только отчёты (без ERP)</option>
+              <option value="CUSTOM">⚙️ Индивидуальные права</option>
               <option value="NONE">⛔ Перекрыть доступ</option>
             </select></div>
           </div>
-          <div class="grid-2">
-            <button type="button" class="btn btn-sm" onclick="genEmpInvite()">🔗 Ссылка-приглашение</button>
-            <button type="button" class="btn btn-sm btn-ok" onclick="saveEmpPermsNow()">💾 Сохранить права</button>
+          <div id="empCustomPermsBox" class="perm-grid" style="display:none;"></div>
+          <div class="grid-2" style="margin-top:10px;">
+            <button type="button" class="btn btn-sm" onclick="genEmpInvite(this)">🔗 Ссылка-приглашение</button>
+            <button type="button" class="btn btn-sm btn-ok" onclick="saveEmpPermsNow(this)">💾 Сохранить права</button>
           </div>
+          <button type="button" id="maUnlinkEmpBtn" class="btn btn-sm btn-err" style="display:none; width:100%; margin-top:8px;" onclick="unlinkEmpFromTab(this)">🔌 Отвязать Telegram сотрудника</button>
         </div>
+
+        <div class="card">
+          <div class="sec-title"><span>🔑 Внешние специалисты (без табеля)</span></div>
+          <div class="grid-2 form-grid">
+            <div><label>Имя / Роль (например: Бухгалтер)</label><input type="text" id="maGuestLabel" placeholder="Анна • Бухгалтер"></div>
+            <div><label>Уровень доступа</label><select id="maGuestPermSel" onchange="onPermPresetChange('guest')">
+              <option value="reports_fin,history">📊 Финансы и отчёты (ДДС/ОПиУ)</option>
+              <option value="REPORT_ONLY">📩 Только отчёты о смене</option>
+              <option value="close_shift,finance_exp,shift_report">📋 Удалённый администратор</option>
+              <option value="CUSTOM">⚙️ Индивидуальные права</option>
+            </select></div>
+          </div>
+          <div id="guestCustomPermsBox" class="perm-grid" style="display:none;"></div>
+          <button type="button" class="btn btn-sm" style="width:100%; margin-top:10px;" onclick="genGuestInvite(this)">🔗 Создать ссылку для специалиста</button>
+          <div id="maGuestsList" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="sec-title"><span>👑 Владельцы</span><button type="button" class="btn btn-sm" onclick="genInvite('OWNER','','Совладелец','ALL',this)">+ Ссылка</button></div>
+          <div id="maOwnersList"></div>
+        </div>
+
+        <div class="card"><div class="sec-title"><span>📢 Чаты рассылки отчётов</span></div><div id="maChatsList"></div></div>
       </div>
     </div>
     <div class="nav" id="bottomNav" style="display:none;"></div>
@@ -476,7 +502,8 @@
         var tName = d.tenantName || 'ERP';
         document.getElementById('hdrTenant').textContent = tName;
         document.getElementById('hdrLogo').textContent = tName.charAt(0).toUpperCase();
-        document.getElementById('hdrUser').textContent = (d.isOwner ? '👑 ' : '👤 ') + d.userRole + ' • ' + d.userName;
+        var hdrLabel = (d.userRole && d.userName && d.userRole.toLowerCase() !== d.userName.toLowerCase()) ? (d.userRole + ' • ' + d.userName) : (d.userName || d.userRole);
+        document.getElementById('hdrUser').textContent = (d.isOwner ? '👑 ' : '👤 ') + hdrLabel;
 
         var perms = d.perms || [], has = function(c) { return perms.indexOf(c) !== -1; };
         var navItems = [{ id: 'tabHome', ico: '🏠', lbl: 'Главная' }];
@@ -537,7 +564,10 @@
           var eSel = document.getElementById('maOpEmp'), bEmp = document.getElementById('maBotEmpSel'); eSel.innerHTML = ''; bEmp.innerHTML = '';
           d.system.activeStaff.forEach(function(e) {
             eSel.add(new Option(e.label, e.id));
-            var opt = new Option(e.label + (e.tgId ? ' [Привязан]' : ''), e.id); opt.setAttribute('data-perms', e.tgPerms || 'my_cabinet'); bEmp.add(opt);
+            var opt = new Option(e.label + (e.tgId ? ' 🟢' : ''), e.id);
+            opt.setAttribute('data-perms', e.tgPerms || 'my_cabinet');
+            opt.setAttribute('data-linked', e.tgId ? '1' : '0');
+            bEmp.add(opt);
           });
           onBotEmpChange();
         }
@@ -729,33 +759,144 @@
             loadBootstrap(false, 0);
           }).catch(function(e) { haptic('err'); showToast('❌ ' + e.message); })
           .finally(function() { btn.disabled = false; btn.textContent = oldTxt; });
+      }      
+      var MA_PERM_LIST = [
+        ['my_cabinet', '📅 Мой кабинет'], ['close_shift', '✅ Закрыть смену'],
+        ['finance_exp', '💸 Расход / ДДС'], ['replacement', '🤝 Разовые замены'],
+        ['advance', '💰 Аванс / Премия'], ['shift_report', '📤 Отчёт в Telegram'],
+        ['employee', '👤 Сотрудники'], ['rates', '💼 Ставки должностей'],
+        ['calendar', '📆 Календарь платежей'], ['history', '↩️ История операций'],
+        ['reports_fin', '📊 Отчёты ДДС / ОПиУ'], ['directories', '🛠 Справочники']
+      ];
+      function buildPermChecks(boxId, cls, allowCab) {
+        var box = document.getElementById(boxId);
+        if (!box || box.innerHTML) return;
+        box.innerHTML = MA_PERM_LIST.filter(function(it) { return allowCab || it[0] !== 'my_cabinet'; }).map(function(it) {
+          return '<label class="perm-chk"><input type="checkbox" class="' + cls + '" value="' + it[0] + '"> ' + it[1] + '</label>';
+        }).join('');
+      }
+      function syncPermChecks(cls, rawStr) {
+        var arr = (rawStr || '').split(',').map(function(x) { return x.trim(); });
+        var isAll = arr.indexOf('ALL') !== -1;
+        var isNone = (!rawStr || rawStr === 'NONE' || rawStr === 'REPORT_ONLY');
+        document.querySelectorAll('.' + cls).forEach(function(cb) {
+          cb.checked = !isNone && (isAll || arr.indexOf(cb.value) !== -1);
+        });
+      }
+      function collectPermChecks(selId, cls) {
+        var val = document.getElementById(selId).value;
+        if (val !== 'CUSTOM') return val;
+        var picked = [];
+        document.querySelectorAll('.' + cls + ':checked').forEach(function(cb) { picked.push(cb.value); });
+        return picked.length > 0 ? picked.join(',') : 'NONE';
+      }
+      function onPermPresetChange(kind) {
+        var isEmp = (kind === 'emp');
+        var sel = document.getElementById(isEmp ? 'maBotPermSel' : 'maGuestPermSel');
+        var box = document.getElementById(isEmp ? 'empCustomPermsBox' : 'guestCustomPermsBox');
+        var cls = isEmp ? 'emp-p-cb' : 'gst-p-cb';
+        buildPermChecks(box.id, cls, isEmp);
+        box.style.display = (sel.value === 'CUSTOM') ? 'grid' : 'none';
+        if (sel.value !== 'CUSTOM') syncPermChecks(cls, sel.value);
+      }
+      function askMaConfirm(msg, cb) {
+        if (tg && tg.showConfirm) { tg.showConfirm(msg, function(ok) { if (ok) cb(); }); }
+        else if (confirm(msg)) { cb(); }
       }
       function renderBotAccessPanel(dir) {
         var sp = dir.sysParams || {};
         document.getElementById('maChatsList').innerHTML = (sp.tgChats || []).map(function(c) {
-          var stLbl = c.status === 'ACTIVE' ? '🟢 Вкл' : (c.status === 'PENDING' ? '🟡 Ждёт одобрения' : '⏸ Пауза');
-          var actBtn = c.status === 'ACTIVE' ? '<button class="btn btn-sm btn-ghost" onclick="updTgAccess({target:\'CHAT\',action:\'PAUSE\',chatId:\'' + c.id + '\'})">⏸</button>' : '<button class="btn btn-sm btn-ok" onclick="updTgAccess({target:\'CHAT\',action:\'RESUME\',chatId:\'' + c.id + '\'})">▶️</button>';
-          return '<div class="list-row"><div><b>' + c.title + '</b><div style="font-size:11.5px;color:var(--hint);">' + stLbl + '</div></div><div style="display:flex;gap:5px;">' + actBtn + '<button class="btn btn-sm btn-err" onclick="updTgAccess({target:\'CHAT\',action:\'REMOVE\',chatId:\'' + c.id + '\'})">✕</button></div></div>';
+          var isPend = (c.status === 'PENDING');
+          var stLbl = c.status === 'ACTIVE' ? '🟢 Включена рассылка' : (isPend ? '🟡 Ждёт одобрения' : '⏸ На паузе');
+          var actBtn = c.status === 'ACTIVE'
+            ? '<button type="button" class="btn btn-sm btn-ghost" onclick="updTgAccess({target:\'CHAT\',action:\'PAUSE\',chatId:\'' + c.id + '\'},this)">⏸</button>'
+            : '<button type="button" class="btn btn-sm btn-ok" onclick="updTgAccess({target:\'CHAT\',action:\'' + (isPend ? 'APPROVE' : 'RESUME') + '\',chatId:\'' + c.id + '\'},this)">' + (isPend ? '✅ Одобрить' : '▶️') + '</button>';
+          return '<div class="list-row"><div><b>' + c.title + '</b><div style="font-size:11.5px;color:var(--hint);">' + stLbl + '</div></div><div style="display:flex;gap:5px;">' + actBtn + '<button type="button" class="btn btn-sm btn-err" onclick="updTgAccess({target:\'CHAT\',action:\'REMOVE\',chatId:\'' + c.id + '\'},this,\'Удалить чат из рассылки?\')">✕</button></div></div>';
         }).join('') || '<div style="color:var(--hint);font-size:12px;">Нет подключённых чатов</div>';
+
         document.getElementById('maOwnersList').innerHTML = (sp.tgOwners || []).map(function(o) {
-          return '<div class="list-row"><div><b>' + o.name + '</b><div style="font-size:11px;color:var(--hint);">ID: ' + o.id + '</div></div><button class="btn btn-sm btn-err" onclick="updTgAccess({target:\'OWNER\',action:\'REMOVE\',tgId:\'' + o.id + '\'})">Удалить</button></div>';
+          return '<div class="list-row"><div><b>' + o.name + '</b><div style="font-size:11px;color:var(--hint);">ID: ' + o.id + '</div></div><button type="button" class="btn btn-sm btn-err" onclick="updTgAccess({target:\'OWNER\',action:\'REMOVE\',tgId:\'' + o.id + '\'},this,\'Удалить владельца?\')">Удалить</button></div>';
         }).join('') || '<div style="color:var(--hint);font-size:12px;">Нет владельцев</div>';
+
+        document.getElementById('maGuestsList').innerHTML = (sp.tgGuests || []).map(function(g) {
+          var pDesc = g.perms === 'REPORT_ONLY' ? '📩 Только отчёты' : (g.perms === 'NONE' ? '⛔ Доступ закрыт' : '🔑 Доступ в ERP');
+          return '<div class="list-row"><div><b>' + g.name + '</b><div style="font-size:11.5px;color:var(--hint);">' + pDesc + '</div></div><button type="button" class="btn btn-sm btn-err" onclick="updTgAccess({target:\'GUEST\',action:\'REMOVE\',tgId:\'' + g.id + '\'},this,\'Отключить доступ специалиста?\')">Удалить</button></div>';
+        }).join('');
       }
       function onBotEmpChange() {
         var sel = document.getElementById('maBotEmpSel'); if (!sel || sel.selectedIndex < 0) return;
-        var p = sel.options[sel.selectedIndex].getAttribute('data-perms') || 'my_cabinet', pSel = document.getElementById('maBotPermSel');
-        for (var i = 0; i < pSel.options.length; i++) { if (pSel.options[i].value === p) { pSel.value = p; break; } }
+        var opt = sel.options[sel.selectedIndex];
+        var p = opt.getAttribute('data-perms') || 'my_cabinet', pSel = document.getElementById('maBotPermSel');
+        buildPermChecks('empCustomPermsBox', 'emp-p-cb', true);
+        var matched = false;
+        for (var i = 0; i < pSel.options.length; i++) {
+          if (pSel.options[i].value === p) { pSel.value = p; matched = true; break; }
+        }
+        if (!matched) pSel.value = 'CUSTOM';
+        document.getElementById('empCustomPermsBox').style.display = (pSel.value === 'CUSTOM') ? 'grid' : 'none';
+        syncPermChecks('emp-p-cb', p);
+        var unlBtn = document.getElementById('maUnlinkEmpBtn');
+        if (unlBtn) unlBtn.style.display = (opt.getAttribute('data-linked') === '1') ? 'inline-flex' : 'none';
       }
-      function genInvite(kind, empId, label, perms) {
+      function shareTgLink(link, titleTxt) {
+        var u = 'https://t.me' + encodeURIComponent(link) + '&text=' + encodeURIComponent((titleTxt || 'Приглашение в рабочее ERP-приложение') + ' (ссылка действует 24 часа):');
+        if (tg && tg.openTelegramLink) tg.openTelegramLink(u); else window.open(u, '_blank');
+      }
+      function genInvite(kind, empId, label, perms, btn) {
+        if (btn && btn.disabled) return;
         haptic('light');
+        var oldTxt = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
         callMa('createTelegramInviteLink', [{ kind: kind, empId: empId, label: label, perms: perms }], 0, false).then(function(r) {
-          var box = document.getElementById('maInviteOut'); box.style.display = 'block'; box.innerHTML = 'Ссылка (24ч):<br>' + r.result.link;
-          if (navigator.clipboard) navigator.clipboard.writeText(r.result.link); haptic('ok'); showToast('📋 Ссылка скопирована!');
-        }).catch(function(e) { haptic('err'); showToast('❌ ' + e.message); });
+          var box = document.getElementById('maInviteOut'); box.style.display = 'block';
+          var safeL = r.result.link.replace(/'/g, "\\'");
+          var safeT = (label || 'Вход в ERP').replace(/'/g, "\\'");
+          box.innerHTML = '<div class="sec-title" style="margin-bottom:6px;"><span>🔗 Ссылка готова (24 часа)</span><button type="button" class="link-btn" onclick="document.getElementById(\'maInviteOut\').style.display=\'none\'">✕</button></div>' +
+            '<div style="font-size:12px;word-break:break-all;margin-bottom:10px;font-weight:700;">' + r.result.link + '</div>' +
+            '<button type="button" class="btn btn-sm" style="width:100%;" onclick="shareTgLink(\'' + safeL + '\',\'' + safeT + '\')">📤 Переслать в Telegram</button>';
+          box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          if (navigator.clipboard) navigator.clipboard.writeText(r.result.link);
+          haptic('ok'); showToast('📋 Ссылка скопирована в буфер!');
+        }).catch(function(e) { haptic('err'); showToast('❌ ' + e.message); })
+          .finally(function() { if (btn) { btn.disabled = false; btn.textContent = oldTxt; } });
       }
-      function genEmpInvite() { var s = document.getElementById('maBotEmpSel'); if (s.value) genInvite('STAFF', s.value, s.options[s.selectedIndex].text, document.getElementById('maBotPermSel').value); }
-      function saveEmpPermsNow() { var s = document.getElementById('maBotEmpSel'); if (s.value) updTgAccess({ target: 'EMP', action: 'SET_PERMS', empId: s.value, perms: document.getElementById('maBotPermSel').value }); }
-      function updTgAccess(p) { callMa('manageTelegramAccessSubmit', [p], 0, false).then(function(r) { haptic('ok'); showToast(r.result); loadBootstrap(false, 0); }).catch(function(e) { haptic('err'); showToast('❌ ' + e.message); }); }
+      function genEmpInvite(btn) {
+        var s = document.getElementById('maBotEmpSel');
+        if (!s.value) return;
+        var perms = collectPermChecks('maBotPermSel', 'emp-p-cb');
+        if (perms === 'NONE') perms = 'my_cabinet';
+        genInvite('STAFF', s.value, s.options[s.selectedIndex].text.replace(' 🟢', ''), perms, btn);
+      }
+      function genGuestInvite(btn) {
+        var lbl = document.getElementById('maGuestLabel').value.trim();
+        if (!lbl) { haptic('err'); showToast('Укажите имя или роль специалиста!'); return; }
+        var perms = collectPermChecks('maGuestPermSel', 'gst-p-cb');
+        if (perms === 'NONE') { haptic('err'); showToast('Выберите хотя бы одно право доступа!'); return; }
+        genInvite('GUEST', '', lbl, perms, btn);
+        document.getElementById('maGuestLabel').value = '';
+      }
+      function saveEmpPermsNow(btn) {
+        var s = document.getElementById('maBotEmpSel');
+        if (s.value) updTgAccess({ target: 'EMP', action: 'SET_PERMS', empId: s.value, perms: collectPermChecks('maBotPermSel', 'emp-p-cb') }, btn);
+      }
+      function unlinkEmpFromTab(btn) {
+        var s = document.getElementById('maBotEmpSel');
+        if (s.value) updTgAccess({ target: 'EMP', action: 'UNLINK', empId: s.value }, btn, 'Отвязать Telegram-аккаунт сотрудника?');
+      }
+      function updTgAccess(p, btn, confirmMsg) {
+        var runFn = function() {
+          if (btn && btn.disabled) return;
+          haptic('light');
+          var oldTxt = btn ? btn.textContent : '';
+          if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
+          callMa('manageTelegramAccessSubmit', [p], 0, false).then(function(r) {
+            haptic('ok'); showToast(r.result); loadBootstrap(false, 0);
+          }).catch(function(e) { haptic('err'); showToast('❌ ' + e.message); })
+            .finally(function() { if (btn) { btn.disabled = false; btn.textContent = oldTxt; } });
+        };
+        if (confirmMsg) askMaConfirm(confirmMsg, runFn);
+        else runFn();
+      }
       function applyThemeToFormHtml(rawHtml) {
         var styleTag = '<style id="tg-theme-bridge">' + buildFormThemeCss() + '</style>';
         return rawHtml.indexOf('</head>') !== -1 ? rawHtml.replace('</head>', styleTag + '</head>') : (styleTag + rawHtml);
