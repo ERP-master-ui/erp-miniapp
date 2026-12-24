@@ -91,6 +91,14 @@
       .perm-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; padding: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; }
       .perm-chk { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--text); margin: 0; cursor: pointer; }
       .perm-chk input[type="checkbox"] { width: 17px; height: 17px; margin: 0; flex-shrink: 0; accent-color: var(--btn); }
+      .fin-item { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 11px; margin-bottom: 10px; }
+      .fin-item-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 11.5px; font-weight: 800; color: var(--hint); text-transform: uppercase; letter-spacing: 0.4px; }
+      .fin-del-btn { border: 1px solid rgba(220,38,38,0.28); background: rgba(220,38,38,0.1); color: #dc2626; border-radius: 8px; padding: 3px 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+      .fin-add-btn { width: 100%; min-height: 42px; border: 1px dashed var(--btn); background: rgba(37,99,235,0.08); color: var(--btn); border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 12px; font-family: inherit; }
+      .fin-add-btn:active { transform: scale(0.98); }
+      .acc-head { cursor: pointer; user-select: none; margin-bottom: 0; }
+      .acc-body { margin-top: 12px; }
+      .notif-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 10px 13px; margin-bottom: 12px; }
       @media (max-width: 480px) { .perm-grid { grid-template-columns: 1fr; } }
       .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: flex; padding: 6px 6px calc(8px + env(safe-area-inset-bottom)); z-index: 100; backdrop-filter: blur(12px); }
       .nav-item { flex: 1; text-align: center; font-size: 11px; font-weight: 700; color: var(--hint); cursor: pointer; padding: 5px 2px; border-radius: 12px; transition: color .15s; }
@@ -130,6 +138,16 @@
 
       <div id="tabHome" class="tab-view" style="display:none;">
         <div id="homeAlertsBox" style="display:none;"></div>
+        <div id="myNotifCard" class="notif-bar" style="display:none;">
+          <div style="min-width:0;">
+            <div style="font-size:12.5px;font-weight:700;">🔔 Напоминания о платежах</div>
+            <div id="myNotifSub" style="font-size:11px;color:var(--hint);">Включено • 10:00</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+            <select id="myNotifHour" style="height:34px;width:86px;padding:0 24px 0 9px;font-size:13px;border-radius:9px;" onchange="saveMyNotifPref()"></select>
+            <button type="button" id="myNotifToggle" class="btn btn-sm btn-ok" style="min-height:34px;padding:0 10px;" onclick="toggleMyNotifPref()">Вкл</button>
+          </div>
+        </div>
         <div id="ownerDashCard" class="card" style="display:none;">
           <div class="sec-title">
             <span>📊 Сводка заведения</span>
@@ -203,32 +221,34 @@
 
       <div id="tabFin" class="tab-view" style="display:none;">
         <div class="card">
-          <div class="sec-title">
-            <span>💳 Финансы (ДДС)</span>
-            <button type="button" class="link-btn" onclick="openFullForm('FinanceForm')">📋 Пакет / ОПиУ ➔</button>
-          </div>
+          <div class="sec-title"><span>💳 Финансы (ДДС / ОПиУ)</span></div>
           <div class="seg-3">
             <button type="button" class="seg-btn active" id="fModeExp" onclick="setMaFinMode('Расход')">💸 Расход</button>
             <button type="button" class="seg-btn" id="fModeTrf" onclick="setMaFinMode('Перевод')">🔄 Перевод</button>
             <button type="button" class="seg-btn" id="fModeInc" onclick="setMaFinMode('Прочий приход')">➕ Приход</button>
           </div>
           <div class="grid-2 form-grid" style="margin-bottom:10px;">
-            <div><label>Дата операции</label><input type="date" id="maFinDate" onchange="updateMaFinShiftVis()"></div>
+            <div><label>Дата операции (ДДС)</label><input type="date" id="maFinDate" onchange="onMaFinDateChange()"></div>
             <div id="maFinShiftWrap" style="display:none;"><label>Смена (24/7)</label><select id="maFinShift"><option value="День">☀️ День</option><option value="Ночь">🌙 Ночь</option></select></div>
           </div>
-          <div class="grid-2 form-grid" style="margin-bottom:10px;">
+          <div class="grid-2 form-grid" style="margin-bottom:12px;">
             <div id="maFinWfWrap"><label id="maFinWfLbl">Кошелёк списания</label><select id="maFinWallet"></select></div>
             <div id="maFinWtWrap" style="display:none;"><label>Кошелёк зачисления</label><select id="maFinWalletTo"></select></div>
           </div>
-          <div class="grid-2 form-grid" style="margin-bottom:10px;">
-            <div id="maFinArtWrap"><label>Статья ОПиУ / ДДС</label><select id="maFinArt"></select></div>
-            <div><label>Сумма (₽)</label><input type="number" id="maFinAmt" placeholder="0" inputmode="decimal" onfocus="this.select()"></div>
+
+          <div id="maFinBatchSec">
+            <div id="maFinItemsBox"></div>
+            <button type="button" class="fin-add-btn" onclick="addMaFinRow()">+ Добавить ещё позицию / чек</button>
           </div>
-          <div class="grid-2 form-grid" style="margin-bottom:14px;">
-            <div id="maFinSubWrap" class="ac-wrap"><label>Подкатегория / Назначение</label><input type="text" id="maFinSub" autocomplete="off" placeholder="Закупка, хозтовары..." onfocus="renderSubAc()" oninput="renderSubAc()" onblur="setTimeout(hideSubAc,160)"><div id="maSubDrop" class="ac-list"></div></div>
-            <div><label>Комментарий</label><input type="text" id="maFinCmt" placeholder="Детали / чек"></div>
+
+          <div id="maFinTrfSec" style="display:none; margin-bottom:12px;">
+            <div class="grid-2 form-grid">
+              <div><label>Сумма перевода (₽)</label><input type="number" id="maTrfAmt" placeholder="0" inputmode="decimal" onfocus="this.select()" oninput="recalcMaFinBtn()"></div>
+              <div><label>Комментарий</label><input type="text" id="maTrfCmt" placeholder="Инкассация в сейф / банк"></div>
+            </div>
           </div>
-          <button type="button" class="btn" id="maFinBtn" onclick="submitMaFinance()">💾 Сохранить расход</button>
+
+          <button type="button" class="btn" id="maFinBtn" onclick="submitMaFinance()">💾 Сохранить операции</button>
         </div>
       </div>
 
@@ -264,59 +284,66 @@
         <div id="maInviteOut" class="card" style="display:none; border-color:rgba(37,99,235,0.4);"></div>
 
         <div class="card">
-          <div class="sec-title"><span>👥 Сотрудники (штат)</span></div>
-          <div class="grid-2 form-grid">
-            <div><label>Сотрудник</label><select id="maBotEmpSel" onchange="onBotEmpChange()"></select></div>
-            <div><label>Уровень доступа</label><select id="maBotPermSel" onchange="onPermPresetChange('emp')">
-              <option value="my_cabinet">👤 Сотрудник (График и ЗП)</option>
-              <option value="close_shift,finance_exp,replacement,advance,shift_report,my_cabinet,calendar">📋 Администратор смены</option>
-              <option value="ALL">👔 Управляющий (Полный доступ)</option>
-              <option value="REPORT_ONLY">📩 Только отчёты (без ERP)</option>
-              <option value="CUSTOM">⚙️ Индивидуальные права</option>
-              <option value="NONE">⛔ Перекрыть доступ</option>
-            </select></div>
-          </div>
-          <div id="empCustomPermsBox" class="perm-grid" style="display:none;"></div>
-          <div id="empUnlinkedBtns" style="margin-top:10px;">
-            <button type="button" class="btn btn-sm" style="width:100%;" onclick="genEmpInvite(this)">🔗 Ссылка-приглашение</button>
-          </div>
-          <div id="empLinkedBtns" style="display:none; margin-top:10px;">
-            <div class="grid-2">
-              <button type="button" class="btn btn-sm btn-ghost" onclick="cancelEditEmp()">Отмена</button>
-              <button type="button" class="btn btn-sm btn-ok" onclick="saveEmpPermsNow(this)">💾 Сохранить права</button>
+          <div class="sec-title acc-head" onclick="toggleBotAcc('accEmp')"><span id="accTitleEmp">👥 Сотрудники (штат)</span><span id="accArrowEmp">▴</span></div>
+          <div id="accEmp" class="acc-body">
+            <div class="grid-2 form-grid">
+              <div><label>Сотрудник</label><select id="maBotEmpSel" onchange="onBotEmpChange()"></select></div>
+              <div><label>Уровень доступа</label><select id="maBotPermSel" onchange="onPermPresetChange('emp')">
+                <option value="my_cabinet">👤 Сотрудник (График и ЗП)</option>
+                <option value="close_shift,finance_exp,replacement,advance,shift_report,my_cabinet,calendar">📋 Администратор смены</option>
+                <option value="ALL">👔 Управляющий (Полный доступ)</option>
+                <option value="REPORT_ONLY">📩 Только отчёты (без ERP)</option>
+                <option value="CUSTOM">⚙️ Индивидуальные права</option>
+                <option value="NONE">⛔ Перекрыть доступ</option>
+              </select></div>
             </div>
+            <div id="empCustomPermsBox" class="perm-grid" style="display:none;"></div>
+            <div id="empUnlinkedBtns" style="margin-top:10px;">
+              <button type="button" class="btn btn-sm" style="width:100%;" onclick="genEmpInvite(this)">🔗 Ссылка-приглашение</button>
+            </div>
+            <div id="empLinkedBtns" style="display:none; margin-top:10px;">
+              <div class="grid-2">
+                <button type="button" class="btn btn-sm btn-ghost" onclick="cancelEditEmp()">Отмена</button>
+                <button type="button" class="btn btn-sm btn-ok" onclick="saveEmpPermsNow(this)">💾 Сохранить права</button>
+              </div>
+            </div>
+            <div id="maLinkedStaffList" style="margin-top:10px;"></div>
           </div>
-          <div id="maLinkedStaffList" style="margin-top:10px;"></div>
         </div>
 
         <div class="card">
-          <div class="sec-title"><span>🔑 Внешние специалисты (без табеля)</span></div>
-          <div class="grid-2 form-grid">
-            <div><label>Имя / Роль (например: Бухгалтер)</label><input type="text" id="maGuestLabel" placeholder="Анна • Бухгалтер"></div>
-            <div><label>Уровень доступа</label><select id="maGuestPermSel" onchange="onPermPresetChange('guest')">
-              <option value="reports_fin,history">📊 Финансы и отчёты (ДДС/ОПиУ)</option>
-              <option value="REPORT_ONLY">📩 Только отчёты о смене</option>
-              <option value="close_shift,finance_exp,shift_report">📋 Удалённый администратор</option>
-              <option value="CUSTOM">⚙️ Индивидуальные права</option>
-            </select></div>
+          <div class="sec-title acc-head" onclick="toggleBotAcc('accGst')"><span id="accTitleGst">🔑 Внешние специалисты</span><span id="accArrowGst">▴</span></div>
+          <div id="accGst" class="acc-body">
+            <div class="grid-2 form-grid">
+              <div><label>Имя / Роль (например: Бухгалтер)</label><input type="text" id="maGuestLabel" placeholder="Анна • Бухгалтер"></div>
+              <div><label>Уровень доступа</label><select id="maGuestPermSel" onchange="onPermPresetChange('guest')">
+                <option value="reports_fin,history">📊 Финансы и отчёты (ДДС/ОПиУ)</option>
+                <option value="REPORT_ONLY">📩 Только отчёты о смене</option>
+                <option value="close_shift,finance_exp,shift_report">📋 Удалённый администратор</option>
+                <option value="CUSTOM">⚙️ Индивидуальные права</option>
+              </select></div>
+            </div>
+            <div id="guestCustomPermsBox" class="perm-grid" style="display:none;"></div>
+            <div id="guestNewBtns" style="margin-top:10px;">
+              <button type="button" class="btn btn-sm" style="width:100%;" onclick="genGuestInvite(this)">🔗 Создать ссылку для специалиста</button>
+            </div>
+            <div id="guestEditBtns" class="grid-2" style="display:none; margin-top:10px;">
+              <button type="button" class="btn btn-sm btn-ghost" onclick="cancelEditGuest()">Отмена</button>
+              <button type="button" class="btn btn-sm btn-ok" onclick="saveGuestPermsNow(this)">💾 Сохранить права</button>
+            </div>
+            <div id="maGuestsList" style="margin-top:10px;"></div>
           </div>
-          <div id="guestCustomPermsBox" class="perm-grid" style="display:none;"></div>
-          <div id="guestNewBtns" style="margin-top:10px;">
-            <button type="button" class="btn btn-sm" style="width:100%;" onclick="genGuestInvite(this)">🔗 Создать ссылку для специалиста</button>
-          </div>
-          <div id="guestEditBtns" class="grid-2" style="display:none; margin-top:10px;">
-            <button type="button" class="btn btn-sm btn-ghost" onclick="cancelEditGuest()">Отмена</button>
-            <button type="button" class="btn btn-sm btn-ok" onclick="saveGuestPermsNow(this)">💾 Сохранить права</button>
-          </div>
-          <div id="maGuestsList" style="margin-top:10px;"></div>
         </div>
 
         <div class="card">
-          <div class="sec-title"><span>👑 Владельцы</span><button type="button" class="btn btn-sm" onclick="genInvite('OWNER','','Совладелец','ALL',this)">+ Ссылка</button></div>
-          <div id="maOwnersList"></div>
+          <div class="sec-title acc-head" onclick="toggleBotAcc('accOwn')"><span id="accTitleOwn">👑 Владельцы</span><div style="display:flex;align-items:center;gap:8px;"><button type="button" class="btn btn-sm" onclick="event.stopPropagation();genInvite('OWNER','','Совладелец','ALL',this)">+ Ссылка</button><span id="accArrowOwn">▴</span></div></div>
+          <div id="accOwn" class="acc-body"><div id="maOwnersList"></div></div>
         </div>
 
-        <div class="card"><div class="sec-title"><span>📢 Чаты рассылки отчётов</span></div><div id="maChatsList"></div></div>
+        <div class="card">
+          <div class="sec-title acc-head" onclick="toggleBotAcc('accChat')"><span id="accTitleChat">📢 Чаты рассылки отчётов</span><span id="accArrowChat">▴</span></div>
+          <div id="accChat" class="acc-body"><div id="maChatsList"></div></div>
+        </div>
       </div>
     </div>
     <div class="nav" id="bottomNav" style="display:none;"></div>
@@ -634,6 +661,7 @@
         navEl.innerHTML = navItems.map(function(n) { return '<div class="nav-item' + (n.id === curTabId ? ' active' : '') + '" id="nav_' + n.id + '" onclick="switchTab(\'' + n.id + '\')"><span class="nav-ico">' + n.ico + '</span>' + n.lbl + '</div>'; }).join('');
         navEl.style.display = navItems.length > 1 ? 'flex' : 'none';
 
+        renderMyNotifCard(d.notifPref);
         renderOwnerDashboard(d.dashboard);
         renderCabinetCard(d.cabinet);
 
@@ -671,7 +699,6 @@
           fillSel('maFinWallet', d.finance.wallets || []);
           fillSel('maFinWalletTo', d.finance.wallets || []);
           if ((d.finance.wallets || []).length > 1) document.getElementById('maFinWalletTo').selectedIndex = 1;
-          fillSel('maFinArt', d.finance.articles || []);
           fillSel('maOpWal', d.finance.wallets || []);
           if (d.modules && !d.modules.dds) {
             document.getElementById('maFinWfWrap').style.display = 'none';
@@ -679,7 +706,10 @@
             document.getElementById('fModeTrf').style.display = 'none';
             document.getElementById('maOpWalWrap').style.display = 'none';
           }
+          var box = document.getElementById('maFinItemsBox');
+          if (box && box.children.length === 0) addMaFinRow();
           updateMaFinShiftVis();
+          recalcMaFinBtn();
         }
         if (d.system && d.system.activeStaff) {
           var eSel = document.getElementById('maOpEmp'); eSel.innerHTML = '';
@@ -784,6 +814,48 @@
           .finally(function() { recalcMaCs(); });
       }
       
+      function renderMyNotifCard(pref) {
+        var card = document.getElementById('myNotifCard');
+        if (!card) return;
+        if (!pref) { card.style.display = 'none'; return; }
+        var sel = document.getElementById('myNotifHour');
+        if (sel && sel.options.length === 0) {
+          for (var h = 8; h <= 20; h++) sel.add(new Option(('0' + h).slice(-2) + ':00', String(h)));
+        }
+        sel.value = String(pref.hour || 10);
+        sel.disabled = !pref.enabled;
+        var btn = document.getElementById('myNotifToggle');
+        btn.textContent = pref.enabled ? 'Вкл' : 'Выкл';
+        btn.className = pref.enabled ? 'btn btn-sm btn-ok' : 'btn btn-sm btn-ghost';
+        document.getElementById('myNotifSub').textContent = pref.enabled ? ('Ежедневно в ' + ('0' + (pref.hour || 10)).slice(-2) + ':00 (если есть платежи)') : 'Уведомления отключены';
+        card.style.display = 'flex';
+      }
+      function toggleMyNotifPref() {
+        if (!bootData || !bootData.notifPref) return;
+        bootData.notifPref.enabled = !bootData.notifPref.enabled;
+        renderMyNotifCard(bootData.notifPref);
+        saveMyNotifPref();
+      }
+      function saveMyNotifPref() {
+        if (!bootData || !bootData.notifPref) return;
+        haptic('light');
+        var hr = parseInt(document.getElementById('myNotifHour').value, 10) || 10;
+        bootData.notifPref.hour = hr;
+        renderMyNotifCard(bootData.notifPref);
+        callMa('saveMyNotifSettings', [{ enabled: bootData.notifPref.enabled, hour: hr }], 0, false).then(function(r) {
+          haptic('ok'); showToast(r.result);
+        }).catch(function(e) { haptic('err'); showToast('❌ ' + e.message); });
+      }
+      function toggleBotAcc(id) {
+        haptic('light');
+        var b = document.getElementById(id);
+        var arr = document.getElementById(id.replace('acc', 'accArrow'));
+        if (!b) return;
+        var open = (b.style.display !== 'none');
+        b.style.display = open ? 'none' : 'block';
+        if (arr) arr.textContent = open ? '▾' : '▴';
+      }
+
       var curMaFinMode = 'Расход';
       function updateMaFinShiftVis() {
         if (!bootData || !bootData.finance) return;
@@ -795,6 +867,11 @@
         });
         document.getElementById('maFinShiftWrap').style.display = (is247 && curMaFinMode === 'Расход') ? 'block' : 'none';
       }
+      function onMaFinDateChange() {
+        var iso = document.getElementById('maFinDate').value;
+        document.querySelectorAll('.ma-f-pfrom, .ma-f-pto').forEach(function(inp) { inp.value = iso; });
+        updateMaFinShiftVis();
+      }
       function setMaFinMode(m) {
         haptic('light');
         curMaFinMode = m;
@@ -804,51 +881,115 @@
         var hasDds = !(bootData && bootData.modules && !bootData.modules.dds);
         document.getElementById('maFinWfWrap').style.display = (hasDds && m !== 'Прочий приход') ? 'block' : 'none';
         document.getElementById('maFinWtWrap').style.display = (hasDds && m !== 'Расход') ? 'block' : 'none';
-        document.getElementById('maFinArtWrap').style.display = (m === 'Перевод') ? 'none' : 'block';
-        document.getElementById('maFinSubWrap').style.display = (m === 'Перевод') ? 'none' : 'block';
-        var btn = document.getElementById('maFinBtn');
-        btn.textContent = (m === 'Перевод') ? '🔄 Провести перевод' : ((m === 'Прочий приход') ? '➕ Записать приход' : '💾 Сохранить расход');
+        document.getElementById('maFinBatchSec').style.display = (m === 'Перевод') ? 'none' : 'block';
+        document.getElementById('maFinTrfSec').style.display = (m === 'Перевод') ? 'block' : 'none';
         updateMaFinShiftVis();
+        recalcMaFinBtn();
       }
+      function addMaFinRow() {
+        var box = document.getElementById('maFinItemsBox');
+        if (!box) return;
+        var iso = document.getElementById('maFinDate').value;
+        var arts = (bootData && bootData.finance && bootData.finance.articles) ? bootData.finance.articles : [];
+        var opiuOn = !!(bootData && bootData.finance && bootData.finance.opiuOn);
+        var artOpts = arts.map(function(a) { return '<option value="' + a.replace(/"/g, '&quot;') + '">' + a + '</option>'; }).join('');
+        var opiuHtml = opiuOn
+          ? '<div class="grid-2 form-grid" style="margin-top:8px;"><div><label>Период ОПиУ с</label><input type="date" class="ma-f-pfrom" value="' + iso + '"></div><div><label>Период ОПиУ по</label><input type="date" class="ma-f-pto" value="' + iso + '"></div></div>'
+          : '';
+        var idx = box.children.length + 1;
+        var div = document.createElement('div');
+        div.className = 'fin-item';
+        div.innerHTML = '<div class="fin-item-head"><span class="fin-item-num">Позиция #' + idx + '</span>' +
+          (idx > 1 ? '<button type="button" class="fin-del-btn" onclick="delMaFinRow(this)">✕ Удалить</button>' : '') + '</div>' +
+          '<div class="grid-2 form-grid" style="margin-bottom:8px;">' +
+          '<div><label>Статья ОПиУ / ДДС</label><select class="ma-f-art">' + artOpts + '</select></div>' +
+          '<div><label>Сумма (₽)</label><input type="number" class="ma-f-amt" placeholder="0" inputmode="decimal" onfocus="this.select()" oninput="recalcMaFinBtn()"></div></div>' +
+          '<div class="grid-2 form-grid">' +
+          '<div class="ac-wrap"><label>Подкатегория / Назначение</label><input type="text" class="ma-f-sub" autocomplete="off" placeholder="Закупка, хозтовары..." onfocus="renderSubAc(this)" oninput="renderSubAc(this)" onblur="var s=this;setTimeout(function(){hideSubAc(s);},160)"><div class="ac-list"></div></div>' +
+          '<div><label>Комментарий / чек</label><input type="text" class="ma-f-cmt" placeholder="Необязательно"></div></div>' + opiuHtml;
+        box.appendChild(div);
+        recalcMaFinBtn();
+      }
+      function delMaFinRow(btn) {
+        haptic('light');
+        var card = btn.closest('.fin-item');
+        if (card) card.remove();
+        document.querySelectorAll('#maFinItemsBox .fin-item-num').forEach(function(el, i) { el.textContent = 'Позиция #' + (i + 1); });
+        recalcMaFinBtn();
+      }
+      function recalcMaFinBtn() {
+        var btn = document.getElementById('maFinBtn');
+        if (!btn) return;
+        if (curMaFinMode === 'Перевод') {
+          var ta = parseFloat(document.getElementById('maTrfAmt').value) || 0;
+          btn.textContent = ta > 0 ? ('🔄 Провести перевод (' + ta.toLocaleString('ru-RU') + ' ₽)') : '🔄 Провести перевод';
+          return;
+        }
+        var cnt = 0, sum = 0;
+        document.querySelectorAll('#maFinItemsBox .ma-f-amt').forEach(function(inp) {
+          var v = parseFloat(inp.value) || 0;
+          if (v > 0) { cnt++; sum += v; }
+        });
+        var base = (curMaFinMode === 'Прочий приход') ? '➕ Записать приход' : '💾 Сохранить расход';
+        btn.textContent = cnt > 0 ? (base + ' (' + cnt + ' поз. • ' + sum.toLocaleString('ru-RU') + ' ₽)') : base;
+      }
+      function isoStrToRu(v) { return !v ? '' : (v.indexOf('-') !== -1 ? v.split('-').reverse().join('.') : v); }
       function submitMaFinance() {
-        var amt = parseFloat(document.getElementById('maFinAmt').value) || 0;
-        if (amt <= 0) { haptic('err'); showToast('Укажите сумму > 0'); return; }
         var wf = document.getElementById('maFinWallet').value, wt = document.getElementById('maFinWalletTo').value;
-        if (curMaFinMode === 'Перевод' && wf === wt) { haptic('err'); showToast('Выберите два разных кошелька!'); return; }
-        var btn = document.getElementById('maFinBtn'), oldTxt = btn.textContent;
-        btn.disabled = true; btn.textContent = '⏳ Сохранение...';
         var d = getRuDate('maFinDate');
-        var art = (curMaFinMode === 'Перевод') ? 'Внутренний перевод' : document.getElementById('maFinArt').value;
-        var sub = (curMaFinMode === 'Перевод') ? '' : document.getElementById('maFinSub').value.trim();
-        callMa('saveFinanceOperations', [{ mode: curMaFinMode, payDate: d, shift: document.getElementById('maFinShift').value, walletFrom: wf, walletTo: wt, items: [{ article: art, subcat: sub, amount: amt, pFrom: d, pTo: d, comment: document.getElementById('maFinCmt').value.trim() }] }], 0, true)
+        var items = [];
+        if (curMaFinMode === 'Перевод') {
+          var tAmt = parseFloat(document.getElementById('maTrfAmt').value) || 0;
+          if (tAmt <= 0 || wf === wt) { haptic('err'); showToast('Укажите сумму > 0 и два разных кошелька!'); return; }
+          items.push({ article: 'Внутренний перевод', subcat: '', amount: tAmt, pFrom: d, pTo: d, comment: document.getElementById('maTrfCmt').value.trim() });
+        } else {
+          document.querySelectorAll('#maFinItemsBox .fin-item').forEach(function(card) {
+            var amt = parseFloat(card.querySelector('.ma-f-amt').value) || 0;
+            if (amt > 0) {
+              var pf = card.querySelector('.ma-f-pfrom') ? isoStrToRu(card.querySelector('.ma-f-pfrom').value) : d;
+              var pt = card.querySelector('.ma-f-pto') ? isoStrToRu(card.querySelector('.ma-f-pto').value) : d;
+              items.push({ article: card.querySelector('.ma-f-art').value, subcat: card.querySelector('.ma-f-sub').value.trim(), amount: amt, pFrom: pf, pTo: pt, comment: card.querySelector('.ma-f-cmt').value.trim() });
+            }
+          });
+          if (!items.length) { haptic('err'); showToast('Заполните сумму хотя бы в одной позиции!'); return; }
+        }
+        var btn = document.getElementById('maFinBtn');
+        btn.disabled = true; btn.textContent = '⏳ Сохранение...';
+        callMa('saveFinanceOperations', [{ mode: curMaFinMode, payDate: d, shift: document.getElementById('maFinShift').value, walletFrom: wf, walletTo: wt, items: items }], 0, true)
           .then(function(r) {
             haptic('ok'); showToast(r.result);
-            document.getElementById('maFinAmt').value = '';
-            document.getElementById('maFinCmt').value = '';
+            document.getElementById('maTrfAmt').value = '';
+            document.getElementById('maTrfCmt').value = '';
+            document.getElementById('maFinItemsBox').innerHTML = '';
+            addMaFinRow();
             loadBootstrap(false, 0);
           }).catch(function(e) { haptic('err'); showToast('❌ ' + e.message); })
-          .finally(function() { btn.disabled = false; btn.textContent = oldTxt; });
+          .finally(function() { btn.disabled = false; recalcMaFinBtn(); });
       }
-      function renderSubAc() {
-        var drop = document.getElementById('maSubDrop'), inp = document.getElementById('maFinSub');
-        if (!drop || !inp || !bootData || !bootData.finance) return;
+      function renderSubAc(inp) {
+        if (!inp) return;
+        var drop = inp.parentNode.querySelector('.ac-list');
+        if (!drop || !bootData || !bootData.finance) return;
         var q = inp.value.trim().toLowerCase();
         var list = (bootData.finance.subcats || []).filter(function(s) {
           return !q || s.toLowerCase().indexOf(q) !== -1;
         }).slice(0, 8);
         if (!list.length) { drop.style.display = 'none'; return; }
         drop.innerHTML = list.map(function(s) {
-          return '<div class="ac-item" onmousedown="pickSubAc(this.textContent)">' + s.replace(/</g, '&lt;') + '</div>';
+          return '<div class="ac-item" onmousedown="pickSubAc(this)">' + s.replace(/</g, '&lt;') + '</div>';
         }).join('');
         drop.style.display = 'block';
       }
-      function pickSubAc(val) {
+      function pickSubAc(el) {
         haptic('light');
-        document.getElementById('maFinSub').value = val;
-        hideSubAc();
+        var wrap = el.closest('.ac-wrap');
+        if (wrap) {
+          wrap.querySelector('input').value = el.textContent;
+          wrap.querySelector('.ac-list').style.display = 'none';
+        }
       }
-      function hideSubAc() {
-        var drop = document.getElementById('maSubDrop');
+      function hideSubAc(inp) {
+        var drop = inp ? inp.parentNode.querySelector('.ac-list') : null;
         if (drop) drop.style.display = 'none';
       }
       function onMaOpTypeChange() {
@@ -934,6 +1075,10 @@
           return '<div class="list-row"><div><b>' + o.name + '</b><div style="font-size:11px;color:var(--hint);">ID: ' + o.id + '</div></div><button type="button" class="btn btn-sm btn-err" onclick="updTgAccess({target:\'OWNER\',action:\'REMOVE\',tgId:\'' + o.id + '\'},this,\'Удалить владельца?\')">Удалить</button></div>';
         }).join('') || '<div style="color:var(--hint);font-size:12px;">Нет владельцев</div>';
 
+        var cChat = document.getElementById('accTitleChat'), cOwn = document.getElementById('accTitleOwn'), cGst = document.getElementById('accTitleGst');
+        if (cChat) cChat.textContent = '📢 Чаты рассылки (' + (sp.tgChats || []).length + ')';
+        if (cOwn) cOwn.textContent = '👑 Владельцы (' + (sp.tgOwners || []).length + ')';
+        if (cGst) cGst.textContent = '🔑 Внешние специалисты (' + (sp.tgGuests || []).length + ')';
         document.getElementById('maGuestsList').innerHTML = (sp.tgGuests || []).map(function(g) {
           var pDesc = g.perms === 'REPORT_ONLY' ? '📩 Только отчёты' : (g.perms === 'NONE' ? '⛔ Доступ закрыт' : '🔑 Доступ в ERP');
           var safeP = (g.perms || 'NONE').replace(/'/g, "\\'");
@@ -950,6 +1095,8 @@
         cancelEditEmp();
         var box = document.getElementById('maLinkedStaffList');
         if (!box) return;
+        var cEmp = document.getElementById('accTitleEmp');
+        if (cEmp) cEmp.textContent = '👥 Сотрудники (штат • ' + linked.length + '/' + staff.length + ')';
         box.innerHTML = linked.map(function(e) {
           var p = e.tgPerms || 'my_cabinet';
           var pDesc = p === 'ALL' ? '👔 Полный доступ' : (p === 'REPORT_ONLY' ? '📩 Только отчёты' : (p === 'NONE' ? '⛔ Доступ закрыт' : (p === 'my_cabinet' ? '👤 Мой кабинет' : '📋 Доступ в ERP')));
