@@ -69,6 +69,13 @@
       .cs-lbl-row label { margin-bottom: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .rem-pill { border: none; background: rgba(37,99,235,0.14); color: var(--btn); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
       .rem-pill:active { transform: scale(0.95); }
+      .seg-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--bg); padding: 4px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 12px; }
+      .seg-btn { border: none; background: transparent; padding: 7px 4px; border-radius: 9px; font-size: 12.5px; font-weight: 700; color: var(--hint); cursor: pointer; transition: 0.15s; font-family: inherit; }
+      .seg-btn.active { background: var(--card); color: var(--btn); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+      .amt-chips { display: flex; gap: 6px; margin-top: 6px; }
+      .amt-chip { flex: 1; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 8px; padding: 5px 4px; font-size: 12px; font-weight: 700; cursor: pointer; text-align: center; font-variant-numeric: tabular-nums; }
+      .amt-chip:active { transform: scale(0.96); background: var(--soft); }
+      .link-btn { border: none; background: transparent; color: var(--btn); font-size: 12px; font-weight: 700; cursor: pointer; padding: 0; font-family: inherit; }
       .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: flex; padding: 6px 6px calc(8px + env(safe-area-inset-bottom)); z-index: 100; backdrop-filter: blur(12px); }
       .nav-item { flex: 1; text-align: center; font-size: 11px; font-weight: 700; color: var(--hint); cursor: pointer; padding: 5px 2px; border-radius: 12px; transition: color .15s; }
       .nav-item.active { color: var(--btn); }
@@ -166,17 +173,29 @@
 
       <div id="tabFin" class="tab-view" style="display:none;">
         <div class="card">
-          <div class="sec-title"><span>💸 Внести расход (ДДС)</span></div>
-          <div class="grid-2 form-grid" style="margin-bottom:10px;">
-            <div><label>Дата оплаты</label><input type="date" id="maFinDate"></div>
-            <div id="maFinWalletWrap"><label>Кошелёк списания</label><select id="maFinWallet"></select></div>
+          <div class="sec-title">
+            <span>💳 Финансы (ДДС)</span>
+            <button type="button" class="link-btn" onclick="openFullForm('FinanceForm')">📋 Пакет / ОПиУ ➔</button>
+          </div>
+          <div class="seg-3">
+            <button type="button" class="seg-btn active" id="fModeExp" onclick="setMaFinMode('Расход')">💸 Расход</button>
+            <button type="button" class="seg-btn" id="fModeTrf" onclick="setMaFinMode('Перевод')">🔄 Перевод</button>
+            <button type="button" class="seg-btn" id="fModeInc" onclick="setMaFinMode('Прочий приход')">➕ Приход</button>
           </div>
           <div class="grid-2 form-grid" style="margin-bottom:10px;">
-            <div><label>Статья расхода</label><select id="maFinArt"></select></div>
-            <div><label>Сумма (₽)</label><input type="number" id="maFinAmt" placeholder="0" inputmode="decimal"></div>
+            <div><label>Дата операции</label><input type="date" id="maFinDate" onchange="updateMaFinShiftVis()"></div>
+            <div id="maFinShiftWrap" style="display:none;"><label>Смена (24/7)</label><select id="maFinShift"><option value="День">☀️ День</option><option value="Ночь">🌙 Ночь</option></select></div>
+          </div>
+          <div class="grid-2 form-grid" style="margin-bottom:10px;">
+            <div id="maFinWfWrap"><label id="maFinWfLbl">Кошелёк списания</label><select id="maFinWallet"></select></div>
+            <div id="maFinWtWrap" style="display:none;"><label>Кошелёк зачисления</label><select id="maFinWalletTo"></select></div>
+          </div>
+          <div class="grid-2 form-grid" style="margin-bottom:10px;">
+            <div id="maFinArtWrap"><label>Статья ОПиУ / ДДС</label><select id="maFinArt"></select></div>
+            <div><label>Сумма (₽)</label><input type="number" id="maFinAmt" placeholder="0" inputmode="decimal" onfocus="this.select()"></div>
           </div>
           <div class="grid-2 form-grid" style="margin-bottom:14px;">
-            <div><label>Подкатегория</label><input type="text" id="maFinSub" placeholder="Закупка, хозтовары..."></div>
+            <div id="maFinSubWrap"><label>Подкатегория / Назначение</label><input type="text" id="maFinSub" list="maSubList" placeholder="Закупка, хозтовары..."><datalist id="maSubList"></datalist></div>
             <div><label>Комментарий</label><input type="text" id="maFinCmt" placeholder="Детали / чек"></div>
           </div>
           <button type="button" class="btn" id="maFinBtn" onclick="submitMaFinance()">💾 Сохранить расход</button>
@@ -188,11 +207,19 @@
           <div class="sec-title"><span>💰 Аванс / Премия / Штраф</span></div>
           <div class="grid-2 form-grid" style="margin-bottom:10px;">
             <div><label>Дата операции</label><input type="date" id="maOpDate"></div>
-            <div><label>Тип операции</label><select id="maOpType"><option value="Аванс">💸 Аванс</option><option value="Премия">🏆 Премия</option><option value="Штраф">⚠️ Штраф</option></select></div>
+            <div><label>Тип операции</label><select id="maOpType" onchange="onMaOpTypeChange()"><option value="Аванс">💸 Аванс</option><option value="Премия">🏆 Премия</option><option value="Штраф">⚠️ Штраф</option></select></div>
           </div>
           <div class="grid-2 form-grid" style="margin-bottom:10px;">
             <div><label>Сотрудник</label><select id="maOpEmp"></select></div>
-            <div><label>Сумма (₽)</label><input type="number" id="maOpAmt" placeholder="0" inputmode="decimal"></div>
+            <div>
+              <label>Сумма (₽)</label>
+              <input type="number" id="maOpAmt" placeholder="0" inputmode="decimal" onfocus="this.select()">
+              <div class="amt-chips">
+                <button type="button" class="amt-chip" onclick="addMaOpAmt(1000)">+1 000</button>
+                <button type="button" class="amt-chip" onclick="addMaOpAmt(2000)">+2 000</button>
+                <button type="button" class="amt-chip" onclick="addMaOpAmt(5000)">+5 000</button>
+              </div>
+            </div>
           </div>
           <div class="grid-2 form-grid" style="margin-bottom:14px;">
             <div id="maOpWalWrap"><label>Кошелёк списания</label><select id="maOpWal"></select></div>
@@ -486,8 +513,20 @@
         
         if (d.closeShift) renderCsFields();
         if (d.finance) {
-          fillSel('maFinWallet', d.finance.wallets || []); fillSel('maFinArt', d.finance.articles || []); fillSel('maOpWal', d.finance.wallets || []);
-          if (d.modules && !d.modules.dds) { document.getElementById('maFinWalletWrap').style.display = 'none'; document.getElementById('maOpWalWrap').style.display = 'none'; }
+          fillSel('maFinWallet', d.finance.wallets || []);
+          fillSel('maFinWalletTo', d.finance.wallets || []);
+          if ((d.finance.wallets || []).length > 1) document.getElementById('maFinWalletTo').selectedIndex = 1;
+          fillSel('maFinArt', d.finance.articles || []);
+          fillSel('maOpWal', d.finance.wallets || []);
+          var dl = document.getElementById('maSubList');
+          if (dl) dl.innerHTML = (d.finance.subcats || []).map(function(s) { return '<option value="' + s.replace(/"/g, '&quot;') + '">'; }).join('');
+          if (d.modules && !d.modules.dds) {
+            document.getElementById('maFinWfWrap').style.display = 'none';
+            document.getElementById('maFinWtWrap').style.display = 'none';
+            document.getElementById('fModeTrf').style.display = 'none';
+            document.getElementById('maOpWalWrap').style.display = 'none';
+          }
+          updateMaFinShiftVis();
         }
         if (d.system && d.system.activeStaff) {
           var eSel = document.getElementById('maOpEmp'), bEmp = document.getElementById('maBotEmpSel'); eSel.innerHTML = ''; bEmp.innerHTML = '';
@@ -595,17 +634,74 @@
           .finally(function() { recalcMaCs(); });
       }
       
+      var curMaFinMode = 'Расход';
+      function updateMaFinShiftVis() {
+        if (!bootData || !bootData.finance) return;
+        var dStr = getRuDate('maFinDate'), p = dStr.split('.');
+        var ymd = (p.length === 3) ? (p[2] + p[1] + p[0]) : '';
+        var is247 = false;
+        (bootData.finance.modeHistory || []).forEach(function(h) {
+          if (ymd >= h.startYMD && (!h.endYMD || ymd <= h.endYMD) && h.mode.indexOf('24/7') !== -1) is247 = true;
+        });
+        document.getElementById('maFinShiftWrap').style.display = (is247 && curMaFinMode === 'Расход') ? 'block' : 'none';
+      }
+      function setMaFinMode(m) {
+        haptic('light');
+        curMaFinMode = m;
+        document.getElementById('fModeExp').classList.toggle('active', m === 'Расход');
+        document.getElementById('fModeTrf').classList.toggle('active', m === 'Перевод');
+        document.getElementById('fModeInc').classList.toggle('active', m === 'Прочий приход');
+        var hasDds = !(bootData && bootData.modules && !bootData.modules.dds);
+        document.getElementById('maFinWfWrap').style.display = (hasDds && m !== 'Прочий приход') ? 'block' : 'none';
+        document.getElementById('maFinWtWrap').style.display = (hasDds && m !== 'Расход') ? 'block' : 'none';
+        document.getElementById('maFinArtWrap').style.display = (m === 'Перевод') ? 'none' : 'block';
+        document.getElementById('maFinSubWrap').style.display = (m === 'Перевод') ? 'none' : 'block';
+        var btn = document.getElementById('maFinBtn');
+        btn.textContent = (m === 'Перевод') ? '🔄 Провести перевод' : ((m === 'Прочий приход') ? '➕ Записать приход' : '💾 Сохранить расход');
+        updateMaFinShiftVis();
+      }
       function submitMaFinance() {
-        var amt = parseFloat(document.getElementById('maFinAmt').value) || 0; if (amt <= 0) { showToast('Укажите сумму > 0'); return; }
-        var btn = document.getElementById('maFinBtn'); btn.disabled = true; var d = getRuDate('maFinDate');
-        callMa('saveFinanceOperations', [{ mode: 'Расход', payDate: d, shift: 'День', walletFrom: document.getElementById('maFinWallet').value, walletTo: '', items: [{ article: document.getElementById('maFinArt').value, subcat: document.getElementById('maFinSub').value.trim(), amount: amt, pFrom: d, pTo: d, comment: document.getElementById('maFinCmt').value.trim() }] }], 0, true)
-          .then(function(r) { haptic('ok'); showToast(r.result); document.getElementById('maFinAmt').value = ''; loadBootstrap(false, 0); }).catch(function(e) { haptic('err'); showToast('❌ ' + e.message); }).finally(function() { btn.disabled = false; });
+        var amt = parseFloat(document.getElementById('maFinAmt').value) || 0;
+        if (amt <= 0) { haptic('err'); showToast('Укажите сумму > 0'); return; }
+        var wf = document.getElementById('maFinWallet').value, wt = document.getElementById('maFinWalletTo').value;
+        if (curMaFinMode === 'Перевод' && wf === wt) { haptic('err'); showToast('Выберите два разных кошелька!'); return; }
+        var btn = document.getElementById('maFinBtn'), oldTxt = btn.textContent;
+        btn.disabled = true; btn.textContent = '⏳ Сохранение...';
+        var d = getRuDate('maFinDate');
+        var art = (curMaFinMode === 'Перевод') ? 'Внутренний перевод' : document.getElementById('maFinArt').value;
+        var sub = (curMaFinMode === 'Перевод') ? '' : document.getElementById('maFinSub').value.trim();
+        callMa('saveFinanceOperations', [{ mode: curMaFinMode, payDate: d, shift: document.getElementById('maFinShift').value, walletFrom: wf, walletTo: wt, items: [{ article: art, subcat: sub, amount: amt, pFrom: d, pTo: d, comment: document.getElementById('maFinCmt').value.trim() }] }], 0, true)
+          .then(function(r) {
+            haptic('ok'); showToast(r.result);
+            document.getElementById('maFinAmt').value = '';
+            document.getElementById('maFinCmt').value = '';
+            loadBootstrap(false, 0);
+          }).catch(function(e) { haptic('err'); showToast('❌ ' + e.message); })
+          .finally(function() { btn.disabled = false; btn.textContent = oldTxt; });
+      }
+      function onMaOpTypeChange() {
+        var t = document.getElementById('maOpType').value;
+        var hasDds = !(bootData && bootData.modules && !bootData.modules.dds);
+        document.getElementById('maOpWalWrap').style.display = (hasDds && t !== 'Штраф') ? 'block' : 'none';
+      }
+      function addMaOpAmt(delta) {
+        haptic('light');
+        var inp = document.getElementById('maOpAmt');
+        inp.value = (parseFloat(inp.value) || 0) + delta;
       }
       function submitMaOp() {
-        var amt = parseFloat(document.getElementById('maOpAmt').value) || 0; if (amt <= 0) { showToast('Укажите сумму > 0'); return; }
-        var sel = document.getElementById('maOpEmp'), btn = document.getElementById('maOpBtn'); btn.disabled = true;
+        var amt = parseFloat(document.getElementById('maOpAmt').value) || 0;
+        if (amt <= 0) { haptic('err'); showToast('Укажите сумму > 0'); return; }
+        var sel = document.getElementById('maOpEmp'), btn = document.getElementById('maOpBtn'), oldTxt = btn.textContent;
+        btn.disabled = true; btn.textContent = '⏳ Проведение...';
         callMa('saveOperationSubmit', [{ date: getRuDate('maOpDate'), targetKey: sel.value, displayName: sel.options[sel.selectedIndex].text.split(' (')[0], opType: document.getElementById('maOpType').value, amount: amt, wallet: document.getElementById('maOpWal').value, comment: document.getElementById('maOpCmt').value.trim() }], 0, true)
-          .then(function(r) { haptic('ok'); showToast(r.result); document.getElementById('maOpAmt').value = ''; loadBootstrap(false, 0); }).catch(function(e) { haptic('err'); showToast('❌ ' + e.message); }).finally(function() { btn.disabled = false; });
+          .then(function(r) {
+            haptic('ok'); showToast(r.result);
+            document.getElementById('maOpAmt').value = '';
+            document.getElementById('maOpCmt').value = '';
+            loadBootstrap(false, 0);
+          }).catch(function(e) { haptic('err'); showToast('❌ ' + e.message); })
+          .finally(function() { btn.disabled = false; btn.textContent = oldTxt; });
       }
       function renderBotAccessPanel(dir) {
         var sp = dir.sysParams || {};
