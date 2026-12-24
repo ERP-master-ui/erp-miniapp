@@ -31,7 +31,8 @@
       .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
       @media (max-width: 480px) { .grid-2.form-grid { grid-template-columns: 1fr; } }
       label { display: block; font-size: 12px; font-weight: 600; color: var(--hint); margin-bottom: 5px; }
-      input, select { width: 100%; height: 46px; padding: 0 13px; border: 1px solid var(--border); border-radius: 12px; font-size: 16px; background: var(--bg); color: var(--text); font-family: inherit; transition: border-color .15s; font-variant-numeric: tabular-nums; }
+      input, select { width: 100%; height: 46px; padding: 0 13px; border: 1px solid rgba(128,128,128,0.24); border-radius: 12px; font-size: 16px; background: var(--bg); color: var(--text); font-family: inherit; transition: border-color .15s; font-variant-numeric: tabular-nums; }
+      body.dark input, body.dark select { border-color: rgba(255,255,255,0.18); }
       body.dark input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.85); opacity: 0.85; }
       select { appearance: none; -webkit-appearance: none; padding-right: 36px; background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; }
       input:focus, select:focus { outline: none; border-color: var(--btn); }
