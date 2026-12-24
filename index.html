@@ -45,7 +45,13 @@
       @keyframes spin { 100% { transform: rotate(360deg); } }
       .cab-nav { display: inline-flex; align-items: center; gap: 6px; text-transform: none; letter-spacing: 0; }
       .cab-arr { border: 1px solid var(--border); background: var(--bg); color: var(--text); width: 26px; height: 26px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
-      .alert-card { background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.32); border-radius: 14px; padding: 11px 13px; margin-bottom: 12px; font-size: 12.5px; line-height: 1.4; }
+      .alert-card { background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.32); border-radius: 14px; padding: 11px 13px; margin-bottom: 12px; font-size: 12.5px; line-height: 1.45; cursor: pointer; }
+      .alert-card.danger { background: rgba(220,38,38,0.12); border-color: rgba(220,38,38,0.32); }
+      .wal-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+      .wal-tile { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 9px 11px; }
+      .wal-name { font-size: 11.5px; color: var(--hint); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .wal-bal { font-size: 14px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+      .eye-btn { border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 8px; padding: 3px 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
       .btn-ok { background: linear-gradient(135deg, #16a34a, #15803d); color: #fff; box-shadow: 0 4px 12px rgba(22,163,74,0.22); }
       .btn-err { background: rgba(220,38,38,0.12); color: #dc2626; }
       .btn-ghost { background: var(--soft); border: 1px solid var(--border); color: var(--text); }
@@ -124,6 +130,20 @@
 
       <div id="tabHome" class="tab-view" style="display:none;">
         <div id="homeAlertsBox" style="display:none;"></div>
+        <div id="ownerDashCard" class="card" style="display:none;">
+          <div class="sec-title">
+            <span>📊 Сводка заведения</span>
+            <button type="button" id="dashEyeBtn" class="eye-btn" onclick="toggleDashHide()">👁 Скрыть</button>
+          </div>
+          <div class="grid-2" id="dashRevGrid"></div>
+          <div id="dashWalletsSec" style="display:none; margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:700;">
+              <span style="color:var(--hint);">💰 Остатки в кошельках</span>
+              <span id="dashTotalBal" style="font-variant-numeric:tabular-nums;"></span>
+            </div>
+            <div class="wal-grid" id="dashWalletsGrid"></div>
+          </div>
+        </div>
         <div id="cabinetCard" class="card" style="display:none;">
           <div class="sec-title">
             <span>📅 Мой табель</span>
@@ -533,6 +553,67 @@
         }).catch(function(e) { haptic('err'); showToast('❌ ' + e.message); });
       }
 
+      var isDashHidden = (localStorage.getItem('MA_DASH_HIDE') === '1');
+      function fmtDashMoney(val) {
+        if (isDashHidden) return '•••• ₽';
+        return (Math.round((parseFloat(val) || 0) * 100) / 100).toLocaleString('ru-RU') + ' ₽';
+      }
+      function toggleDashHide() {
+        haptic('light');
+        isDashHidden = !isDashHidden;
+        try { localStorage.setItem('MA_DASH_HIDE', isDashHidden ? '1' : '0'); } catch (e) {}
+        if (bootData && bootData.dashboard) renderOwnerDashboard(bootData.dashboard);
+      }
+      function renderOwnerDashboard(dash) {
+        var card = document.getElementById('ownerDashCard');
+        var alertBox = document.getElementById('homeAlertsBox');
+        if (!dash) {
+          if (card) card.style.display = 'none';
+          if (alertBox) alertBox.style.display = 'none';
+          return;
+        }
+        var eyeBtn = document.getElementById('dashEyeBtn');
+        if (eyeBtn) eyeBtn.textContent = isDashHidden ? '🙈 Показать' : '👁 Скрыть';
+
+        if (dash.alerts && dash.alerts.length > 0) {
+          var hasOver = dash.alerts.some(function(a) { return a.isOverdue; });
+          alertBox.className = hasOver ? 'alert-card danger' : 'alert-card';
+          alertBox.onclick = function() { openFullForm('CalendarForm'); };
+          alertBox.innerHTML = '<div style="font-weight:800;margin-bottom:4px;">🔔 Платёжный календарь (' + dash.alerts.length + ') — нажать для оплаты ➔</div>' +
+            dash.alerts.slice(0, 3).map(function(a) {
+              var tag = a.isOverdue ? '🔴 Просрочено' : ('🟡 Срок ' + a.due);
+              return '<div>' + tag + ': <b>' + a.title + '</b> — ' + fmtDashMoney(a.amount) + '</div>';
+            }).join('');
+          alertBox.style.display = 'block';
+        } else {
+          alertBox.style.display = 'none';
+        }
+
+        var deltaHtml = '';
+        if (dash.revDeltaPct !== null && dash.revDeltaPct !== undefined && !isDashHidden) {
+          var sign = dash.revDeltaPct > 0 ? '+' : '';
+          var col = dash.revDeltaPct >= 0 ? '#16a34a' : '#dc2626';
+          deltaHtml = ' <span style="font-size:11px;font-weight:700;color:' + col + ';">(' + sign + dash.revDeltaPct + '%)</span>';
+        }
+        var lastSub = dash.lastShiftDate ? ('Смена ' + dash.lastShiftDate) : 'Последняя смена';
+        document.getElementById('dashRevGrid').innerHTML =
+          '<div class="stat-box"><div class="stat-val">' + fmtDashMoney(dash.monthRev) + deltaHtml + '</div><div class="stat-lbl">📈 ' + (dash.monthTitle || 'За месяц') + '</div></div>' +
+          '<div class="stat-box"><div class="stat-val">' + fmtDashMoney(dash.lastShiftRev) + '</div><div class="stat-lbl">🧾 ' + lastSub + '</div></div>';
+
+        var walSec = document.getElementById('dashWalletsSec');
+        if (dash.hasDds && dash.wallets && dash.wallets.length > 0) {
+          document.getElementById('dashTotalBal').textContent = 'Всего: ' + fmtDashMoney(dash.totalBalance);
+          document.getElementById('dashWalletsGrid').innerHTML = dash.wallets.map(function(w) {
+            var negCol = (!isDashHidden && w.balance < 0) ? ' style="color:#dc2626;"' : '';
+            return '<div class="wal-tile"><div class="wal-name">' + w.name + '</div><div class="wal-bal"' + negCol + '>' + fmtDashMoney(w.balance) + '</div></div>';
+          }).join('');
+          walSec.style.display = 'block';
+        } else {
+          walSec.style.display = 'none';
+        }
+        card.style.display = 'block';
+      }
+
       function applyBootstrap(d) {
         bootData = d;
         document.getElementById('skeletonBox').style.display = 'none';
@@ -553,6 +634,7 @@
         navEl.innerHTML = navItems.map(function(n) { return '<div class="nav-item' + (n.id === curTabId ? ' active' : '') + '" id="nav_' + n.id + '" onclick="switchTab(\'' + n.id + '\')"><span class="nav-ico">' + n.ico + '</span>' + n.lbl + '</div>'; }).join('');
         navEl.style.display = navItems.length > 1 ? 'flex' : 'none';
 
+        renderOwnerDashboard(d.dashboard);
         renderCabinetCard(d.cabinet);
 
         var staffForms = [
