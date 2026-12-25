@@ -549,8 +549,31 @@
           cachedSnap = { ver: res.appVersion, rev: res.rev, data: res.result };
           try { localStorage.setItem(CACHE_KEY, JSON.stringify(cachedSnap)); } catch (e) {}
           applyBootstrap(res.result);
+          scheduleWarmupForms(res.rev);
         }).catch(function(err) { forceLockScreen(err.message); });
       }
+      var _warmRev = 0, _warmCache = {};
+      function scheduleWarmupForms(rev) {
+        if (!rev || _warmRev === rev) return;
+        _warmRev = rev;
+        setTimeout(function() {
+          if (!bootData) return;
+          var perms = bootData.perms || [], has = function(c) { return perms.indexOf(c) !== -1; };
+          var tasks = [];
+          if (has('calendar')) tasks.push('getCalendarInitData');
+          if (has('history')) tasks.push('getOperationsHistoryData');
+          if (has('calc_salary') || has('batch_pay')) tasks.push('getLastSalaryReportPreview');
+          if (has('reports_fin')) { tasks.push('getFinModulesState'); tasks.push('getLastFinReportsPreview'); }
+          tasks.forEach(function(fn) {
+            callMa('rpc', [fn, []], 0, false).then(function(r) { _warmCache[fn] = r.result; }).catch(function() {});
+          });
+        }, 1200);
+      }
+      document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'visible' && bootData && cachedSnap) {
+          loadBootstrap(false, cachedSnap.rev || 0);
+        }
+      });
 
       function renderCabinetCard(cab) {
         if (!cab) return;
@@ -1228,9 +1251,23 @@
         if (confirmMsg) askMaConfirm(confirmMsg, runFn);
         else runFn();
       }
+      function buildFormPreloadMap() {
+        var map = Object.assign({}, _warmCache);
+        if (bootData) {
+          if (bootData.system) map['getSystemInitialPayload'] = bootData.system;
+          if (bootData.finance) {
+            map['getFinanceInitData'] = bootData.finance;
+            map['getShiftReportInitData'] = { modeHistory: bootData.finance.modeHistory || [] };
+          }
+          if (bootData.directories) map['getDirectoriesPayload'] = bootData.directories;
+        }
+        return map;
+      }
       function applyThemeToFormHtml(rawHtml) {
         var styleTag = '<style id="tg-theme-bridge">' + buildFormThemeCss() + '</style>';
-        return rawHtml.indexOf('</head>') !== -1 ? rawHtml.replace('</head>', styleTag + '</head>') : (styleTag + rawHtml);
+        var preloadTag = '<script>window.__PRELOAD__=' + JSON.stringify(buildFormPreloadMap()).replace(/</g, '\\u003c') + ';<\/script>';
+        var inject = styleTag + preloadTag;
+        return rawHtml.indexOf('</head>') !== -1 ? rawHtml.replace('</head>', inject + '</head>') : (inject + rawHtml);
       }
       function openFullForm(pageKey) {
         haptic('light');
