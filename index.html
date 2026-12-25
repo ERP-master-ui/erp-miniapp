@@ -656,7 +656,7 @@
         if (has('close_shift')) navItems.push({ id: 'tabShift', ico: '✅', lbl: 'Смена' });
         if (has('finance_exp')) navItems.push({ id: 'tabFin', ico: '💸', lbl: 'Расход' });
         if (has('advance')) navItems.push({ id: 'tabOps', ico: '💰', lbl: 'Выплаты' });
-        if (d.isOwner || has('directories')) navItems.push({ id: 'tabBot', ico: '🤖', lbl: 'Доступы' });
+        if (d.canManageBot) navItems.push({ id: 'tabBot', ico: '🤖', lbl: 'Доступы' });
         var navEl = document.getElementById('bottomNav');
         navEl.innerHTML = navItems.map(function(n) { return '<div class="nav-item' + (n.id === curTabId ? ' active' : '') + '" id="nav_' + n.id + '" onclick="switchTab(\'' + n.id + '\')"><span class="nav-ico">' + n.ico + '</span>' + n.lbl + '</div>'; }).join('');
         navEl.style.display = navItems.length > 1 ? 'flex' : 'none';
