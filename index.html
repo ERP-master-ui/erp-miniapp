@@ -105,11 +105,27 @@
       .nav-item.active { color: var(--btn); }
       .nav-ico { font-size: 20px; display: block; margin-bottom: 2px; }
       .skel { height: 76px; border-radius: 16px; background: linear-gradient(90deg, var(--card) 25%, var(--soft) 50%, var(--card) 75%); background-size: 200% 100%; animation: sh 1.2s infinite; margin-bottom: 12px; }
-      .form-ov { position: fixed; inset: 0; background: var(--bg); z-index: 500; overflow-y: auto; -webkit-overflow-scrolling: touch; transform: translateY(100%); opacity: 0; pointer-events: none; transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease; will-change: transform, opacity; }
+      .form-ov { position: fixed; inset: 0; background: var(--bg); z-index: 500; overflow-y: auto; -webkit-overflow-scrolling: touch; transform: translateY(100%); opacity: 0; pointer-events: none; transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease; will-change: transform, opacity; box-shadow: -8px 0 24px rgba(0,0,0,0.18); }
       .form-ov.open { transform: translateY(0); opacity: 1; pointer-events: auto; }
+      .form-ov.dragging { transition: none !important; }
       .form-skel { position: absolute; inset: 0; padding: 14px; max-width: 760px; margin: 0 auto; pointer-events: none; transition: opacity 0.18s ease; }
       .form-fr { width: 100%; height: 100%; border: none; opacity: 0; transition: opacity 0.18s ease; }
       .form-fr.ready { opacity: 1; }
+      .spk-wrap { margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--border); }
+      .spk-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; margin-bottom: 8px; }
+      .spk-lbl { color: var(--hint); font-weight: 600; }
+      .spk-val { font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .spk-bars { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; align-items: end; height: 54px; padding: 2px 0; }
+      .spk-col { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; cursor: pointer; position: relative; }
+      .spk-bar { width: 100%; min-height: 3px; border-radius: 4px 4px 2px 2px; background: rgba(37, 99, 235, 0.32); transition: height 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s, transform 0.12s; }
+      body.dark .spk-bar { background: rgba(96, 165, 250, 0.34); }
+      .spk-bar.wknd { background: var(--btn); }
+      body.dark .spk-bar.wknd { background: #3b82f6; }
+      .spk-bar.zero { background: rgba(128, 128, 128, 0.22); height: 3px !important; }
+      .spk-col.sel .spk-bar { background: #16a34a !important; transform: scaleY(1.04); }
+      .spk-days { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; margin-top: 4px; text-align: center; font-size: 9.5px; color: var(--hint); font-weight: 600; }
+      .spk-days span.wknd { color: var(--btn); font-weight: 700; }
+      body.dark .spk-days span.wknd { color: #60a5fa; }
       @keyframes sh { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
       .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 11px 18px; border-radius: 24px; font-size: 13.5px; font-weight: 600; z-index: 999; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.28); max-width: 92%; text-align: center; }
     </style>
@@ -159,6 +175,14 @@
             <button type="button" id="dashEyeBtn" class="eye-btn" onclick="toggleDashHide()">👁 Скрыть</button>
           </div>
           <div class="grid-2" id="dashRevGrid"></div>
+          <div id="dashChartSec" class="spk-wrap" style="display:none;">
+            <div class="spk-head">
+              <span class="spk-lbl" id="spkTitle">📊 Динамика за 14 дней</span>
+              <span class="spk-val" id="spkRight"></span>
+            </div>
+            <div class="spk-bars" id="spkBars"></div>
+            <div class="spk-days" id="spkDays"></div>
+          </div>
           <div id="dashWalletsSec" style="display:none; margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
             <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:700;">
               <span style="color:var(--hint);">💰 Остатки в кошельках</span>
@@ -660,6 +684,7 @@
           '<div class="stat-box"><div class="stat-val">' + fmtDashMoney(dash.monthRev) + deltaHtml + '</div><div class="stat-lbl">📈 ' + (dash.monthTitle || 'За месяц') + '</div></div>' +
           '<div class="stat-box"><div class="stat-val">' + fmtDashMoney(dash.lastShiftRev) + '</div><div class="stat-lbl">🧾 ' + lastSub + '</div></div>';
 
+        renderDashSparkline(dash);
         var walSec = document.getElementById('dashWalletsSec');
         if (dash.hasDds && dash.wallets && dash.wallets.length > 0) {
           document.getElementById('dashTotalBal').textContent = 'Всего: ' + fmtDashMoney(dash.totalBalance);
@@ -672,6 +697,47 @@
           walSec.style.display = 'none';
         }
         card.style.display = 'block';
+      }
+
+      var _spkTimer = null;
+      function renderDashSparkline(dash) {
+        var sec = document.getElementById('dashChartSec');
+        var barsBox = document.getElementById('spkBars');
+        var daysBox = document.getElementById('spkDays');
+        var rightEl = document.getElementById('spkRight');
+        if (!sec || !dash || !dash.chart14 || !dash.chart14.length) {
+          if (sec) sec.style.display = 'none';
+          return;
+        }
+        var arr = dash.chart14;
+        var maxV = 0;
+        arr.forEach(function(it) { if (it.rev > maxV) maxV = it.rev; });
+        rightEl.textContent = 'Средн: ' + fmtDashMoney(dash.avgDailyRev || 0) + '/д';
+        barsBox.innerHTML = arr.map(function(it, idx) {
+          var pct = (maxV > 0 && it.rev > 0) ? Math.max(12, Math.round((it.rev / maxV) * 100)) : 6;
+          var cls = 'spk-bar' + (it.rev <= 0 ? ' zero' : (it.isWeekend ? ' wknd' : ''));
+          return '<div class="spk-col" data-idx="' + idx + '" onclick="selectSpkBar(' + idx + ')"><div class="' + cls + '" style="height:' + pct + '%;"></div></div>';
+        }).join('');
+        daysBox.innerHTML = arr.map(function(it) {
+          return '<span' + (it.isWeekend ? ' class="wknd"' : '') + '>' + it.dow + '</span>';
+        }).join('');
+        sec.style.display = 'block';
+      }
+      function selectSpkBar(idx) {
+        if (!bootData || !bootData.dashboard || !bootData.dashboard.chart14) return;
+        var item = bootData.dashboard.chart14[idx];
+        if (!item) return;
+        haptic('light');
+        document.querySelectorAll('#spkBars .spk-col').forEach(function(el, i) { el.classList.toggle('sel', i === idx); });
+        var rightEl = document.getElementById('spkRight');
+        if (rightEl) rightEl.textContent = item.dow.toUpperCase() + ', ' + item.date + ': ' + fmtDashMoney(item.rev);
+        if (_spkTimer) clearTimeout(_spkTimer);
+        _spkTimer = setTimeout(function() {
+          document.querySelectorAll('#spkBars .spk-col').forEach(function(el) { el.classList.remove('sel'); });
+          if (rightEl && bootData && bootData.dashboard) {
+            rightEl.textContent = 'Средн: ' + fmtDashMoney(bootData.dashboard.avgDailyRev || 0) + '/д';
+          }
+        }, 3200);
       }
 
       function applyBootstrap(d) {
@@ -1275,9 +1341,28 @@
       }
       function applyThemeToFormHtml(rawHtml) {
         var styleTag = '<style id="tg-theme-bridge">' + buildFormThemeCss() + '</style>';
-        var preloadTag = '<script>window.__PRELOAD__=' + JSON.stringify(buildFormPreloadMap()).replace(/</g, '\\u003c') + ';<\/script>';
+        var swipeHook = '(function(){var sx=0,sy=0,drag=false,vib=false;document.addEventListener("touchstart",function(e){if(e.touches.length===1&&e.touches[0].clientX<=32){sx=e.touches[0].clientX;sy=e.touches[0].clientY;drag=false;vib=false;}else{sx=0;}},{passive:true});document.addEventListener("touchmove",function(e){if(!sx||e.touches.length!==1)return;var dx=e.touches[0].clientX-sx,dy=e.touches[0].clientY-sy;if(!drag){if(dx>14&&dx>Math.abs(dy)*1.4){drag=true;if(parent&&parent.onFormSwipeMove)parent.onFormSwipeMove(dx,true);}else if(Math.abs(dy)>12){sx=0;}}else if(parent&&parent.onFormSwipeMove){var cl=Math.max(0,dx);if(cl>100&&!vib){vib=true;if(parent.haptic)parent.haptic("light");}parent.onFormSwipeMove(cl,true);}},{passive:true});document.addEventListener("touchend",function(e){if(drag&&parent&&parent.onFormSwipeEnd){var dx=(e.changedTouches&&e.changedTouches[0])?(e.changedTouches[0].clientX-sx):0;parent.onFormSwipeEnd(Math.max(0,dx));}sx=0;drag=false;},{passive:true});})();';
+        var preloadTag = '<script>window.__PRELOAD__=' + JSON.stringify(buildFormPreloadMap()).replace(/</g, '\\u003c') + ';' + swipeHook + '<\/script>';
         var inject = styleTag + preloadTag;
         return rawHtml.indexOf('</head>') !== -1 ? rawHtml.replace('</head>', inject + '</head>') : (inject + rawHtml);
+      }
+      function onFormSwipeMove(dx, isMoving) {
+        var ov = document.getElementById('formOverlay');
+        if (!ov) return;
+        if (isMoving) ov.classList.add('dragging');
+        ov.style.transform = 'translateX(' + dx + 'px)';
+      }
+      function onFormSwipeEnd(dx) {
+        var ov = document.getElementById('formOverlay');
+        if (!ov) return;
+        ov.classList.remove('dragging');
+        var threshold = Math.min(130, window.innerWidth * 0.32);
+        if (dx >= threshold) {
+          ov.style.transform = 'translateX(100%)';
+          setTimeout(function() { closeFullForm(); }, 180);
+        } else {
+          ov.style.transform = '';
+        }
       }
       var _formSeq = 0;
       function mountFormHtml(fr, skel, html, seqId) {
@@ -1317,7 +1402,9 @@
       function closeFullForm() {
         var seqId = ++_formSeq;
         var ov = document.getElementById('formOverlay'), fr = document.getElementById('formFrame');
+        ov.classList.remove('dragging');
         ov.classList.remove('open');
+        ov.style.transform = '';
         if (tg && tg.BackButton) tg.BackButton.hide();
         setTimeout(function() {
           if (seqId !== _formSeq) return;
