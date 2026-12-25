@@ -105,6 +105,11 @@
       .nav-item.active { color: var(--btn); }
       .nav-ico { font-size: 20px; display: block; margin-bottom: 2px; }
       .skel { height: 76px; border-radius: 16px; background: linear-gradient(90deg, var(--card) 25%, var(--soft) 50%, var(--card) 75%); background-size: 200% 100%; animation: sh 1.2s infinite; margin-bottom: 12px; }
+      .form-ov { position: fixed; inset: 0; background: var(--bg); z-index: 500; overflow: hidden; transform: translateY(100%); opacity: 0; pointer-events: none; transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease; will-change: transform, opacity; }
+      .form-ov.open { transform: translateY(0); opacity: 1; pointer-events: auto; }
+      .form-skel { position: absolute; inset: 0; padding: 14px; max-width: 760px; margin: 0 auto; transition: opacity 0.18s ease; }
+      .form-fr { width: 100%; height: 100%; border: none; opacity: 0; transition: opacity 0.18s ease; }
+      .form-fr.ready { opacity: 1; }
       @keyframes sh { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
       .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 11px 18px; border-radius: 24px; font-size: 13.5px; font-weight: 600; z-index: 999; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.28); max-width: 92%; text-align: center; }
     </style>
@@ -347,8 +352,13 @@
       </div>
     </div>
     <div class="nav" id="bottomNav" style="display:none;"></div>
-    <div id="formOverlay" style="display:none; position:fixed; inset:0; background:var(--bg); z-index:500; overflow-y:auto;">
-      <iframe id="formFrame" style="width:100%; height:100%; border:none;"></iframe>
+    <div id="formOverlay" class="form-ov">
+      <div id="formSkel" class="form-skel">
+        <div class="skel" style="height:56px;"></div>
+        <div class="skel" style="height:140px;"></div>
+        <div class="grid-2"><div class="skel"></div><div class="skel"></div></div>
+      </div>
+      <iframe id="formFrame" class="form-fr"></iframe>
     </div>
     <script>
       var tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
@@ -1269,28 +1279,52 @@
         var inject = styleTag + preloadTag;
         return rawHtml.indexOf('</head>') !== -1 ? rawHtml.replace('</head>', inject + '</head>') : (inject + rawHtml);
       }
+      var _formSeq = 0;
+      function mountFormHtml(fr, skel, html, seqId) {
+        if (seqId !== _formSeq) return;
+        fr.onload = function() {
+          if (seqId !== _formSeq) return;
+          fr.classList.add('ready');
+          if (skel) skel.style.opacity = '0';
+        };
+        fr.srcdoc = applyThemeToFormHtml(html);
+      }
       function openFullForm(pageKey) {
         haptic('light');
-        var ov = document.getElementById('formOverlay'), fr = document.getElementById('formFrame');
-        var bg = (tg && tg.themeParams && tg.themeParams.bg_color) ? tg.themeParams.bg_color : ((tg && tg.colorScheme === 'dark') ? '#17212b' : '#f2f4f8');
-        var hint = (tg && tg.themeParams && tg.themeParams.hint_color) ? tg.themeParams.hint_color : '#6b7280';
-        fr.srcdoc = '<!DOCTYPE html><html><body style="background:' + bg + ';font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:90vh;color:' + hint + ';">⏳ Загрузка раздела...</body></html>';
-        ov.style.display = 'block';
+        var seqId = ++_formSeq;
+        var ov = document.getElementById('formOverlay'), fr = document.getElementById('formFrame'), skel = document.getElementById('formSkel');
+        fr.onload = null;
+        fr.classList.remove('ready');
+        if (skel) skel.style.opacity = '1';
+        requestAnimationFrame(function() { ov.classList.add('open'); });
         if (tg && tg.BackButton) { tg.BackButton.show(); tg.BackButton.onClick(closeFullForm); }
+
         var ver = (bootData && bootData.appVersion) ? bootData.appVersion : 'v3';
         var fCacheKey = 'MA_FRM_' + ver + '_' + pageKey;
         var cachedHtml = null;
         try { cachedHtml = localStorage.getItem(fCacheKey); } catch (e) {}
-        if (cachedHtml) { fr.srcdoc = applyThemeToFormHtml(cachedHtml); return; }
+        if (cachedHtml) {
+          mountFormHtml(fr, skel, cachedHtml, seqId);
+          return;
+        }
         callMa('getFormHtml', [pageKey], 0, false).then(function(r) {
           try { localStorage.setItem(fCacheKey, r.result); } catch (e) {}
-          fr.srcdoc = applyThemeToFormHtml(r.result);
-        }).catch(function(e) { closeFullForm(); haptic('err'); showToast('❌ ' + e.message); });
+          mountFormHtml(fr, skel, r.result, seqId);
+        }).catch(function(e) {
+          if (seqId === _formSeq) { closeFullForm(); haptic('err'); showToast('❌ ' + e.message); }
+        });
       }
       function closeFullForm() {
-        document.getElementById('formOverlay').style.display = 'none';
-        document.getElementById('formFrame').srcdoc = '';
+        var seqId = ++_formSeq;
+        var ov = document.getElementById('formOverlay'), fr = document.getElementById('formFrame');
+        ov.classList.remove('open');
         if (tg && tg.BackButton) tg.BackButton.hide();
+        setTimeout(function() {
+          if (seqId !== _formSeq) return;
+          fr.onload = null;
+          fr.classList.remove('ready');
+          fr.srcdoc = '';
+        }, 290);
         loadBootstrap(false, 0);
       }
       function fillSel(id, arr) { var s = document.getElementById(id); s.innerHTML = ''; arr.forEach(function(v) { s.add(new Option(v, v)); }); }
