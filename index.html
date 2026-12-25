@@ -1359,7 +1359,8 @@
         var threshold = Math.min(130, window.innerWidth * 0.32);
         if (dx >= threshold) {
           ov.style.transform = 'translateX(100%)';
-          setTimeout(function() { closeFullForm(); }, 180);
+          ov.style.opacity = '0';
+          setTimeout(function() { closeFullForm(true); }, 210);
         } else {
           ov.style.transform = '';
         }
@@ -1378,11 +1379,17 @@
         haptic('light');
         var seqId = ++_formSeq;
         var ov = document.getElementById('formOverlay'), fr = document.getElementById('formFrame'), skel = document.getElementById('formSkel');
+        ov.classList.add('dragging');
+        ov.classList.remove('open');
+        ov.style.transform = '';
+        ov.style.opacity = '';
+        void ov.offsetWidth;
+        ov.classList.remove('dragging');
         fr.onload = null;
         fr.classList.remove('ready');
         if (skel) skel.style.opacity = '1';
         requestAnimationFrame(function() { ov.classList.add('open'); });
-        if (tg && tg.BackButton) { tg.BackButton.show(); tg.BackButton.onClick(closeFullForm); }
+        if (tg && tg.BackButton) { tg.BackButton.show(); tg.BackButton.onClick(function() { closeFullForm(false); }); }
 
         var ver = (bootData && bootData.appVersion) ? bootData.appVersion : 'v3';
         var fCacheKey = 'MA_FRM_' + ver + '_' + pageKey;
@@ -1396,22 +1403,27 @@
           try { localStorage.setItem(fCacheKey, r.result); } catch (e) {}
           mountFormHtml(fr, skel, r.result, seqId);
         }).catch(function(e) {
-          if (seqId === _formSeq) { closeFullForm(); haptic('err'); showToast('❌ ' + e.message); }
+          if (seqId === _formSeq) { closeFullForm(false); haptic('err'); showToast('❌ ' + e.message); }
         });
       }
-      function closeFullForm() {
+      function closeFullForm(instantReset) {
         var seqId = ++_formSeq;
         var ov = document.getElementById('formOverlay'), fr = document.getElementById('formFrame');
-        ov.classList.remove('dragging');
+        if (instantReset) ov.classList.add('dragging');
         ov.classList.remove('open');
         ov.style.transform = '';
+        ov.style.opacity = '';
+        if (instantReset) {
+          void ov.offsetWidth;
+          ov.classList.remove('dragging');
+        }
         if (tg && tg.BackButton) tg.BackButton.hide();
         setTimeout(function() {
           if (seqId !== _formSeq) return;
           fr.onload = null;
           fr.classList.remove('ready');
           fr.srcdoc = '';
-        }, 290);
+        }, instantReset ? 20 : 290);
         loadBootstrap(false, 0);
       }
       function fillSel(id, arr) { var s = document.getElementById(id); s.innerHTML = ''; arr.forEach(function(v) { s.add(new Option(v, v)); }); }
