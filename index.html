@@ -587,11 +587,25 @@
             return;
           }
           res.result.appVersion = res.appVersion;
+          var isSilentBg = (!!bootData && !showSpinner);
           cachedSnap = { ver: res.appVersion, rev: res.rev, data: res.result };
           try { localStorage.setItem(CACHE_KEY, JSON.stringify(cachedSnap)); } catch (e) {}
-          applyBootstrap(res.result);
+          applyBootstrap(res.result, isSilentBg);
           scheduleWarmupForms(res.rev);
         }).catch(function(err) { forceLockScreen(err.message); });
+      }
+      function isUserTypingInForms() {
+        if (curTabId === 'tabShift') {
+          var hasVal = false;
+          document.querySelectorAll('.ma-ch, .ma-cs').forEach(function(inp) { if (parseFloat(inp.value) > 0) hasVal = true; });
+          if (hasVal || (document.getElementById('maCsComment') && document.getElementById('maCsComment').value.trim())) return true;
+        }
+        if (curTabId === 'tabFin') {
+          var hasFin = false;
+          document.querySelectorAll('.ma-f-amt').forEach(function(inp) { if (parseFloat(inp.value) > 0) hasFin = true; });
+          if (hasFin || (parseFloat(document.getElementById('maTrfAmt').value) || 0) > 0) return true;
+        }
+        return false;
       }
       var _warmRev = 0, _warmCache = {};
       function scheduleWarmupForms(rev) {
@@ -695,7 +709,6 @@
         }
 
         var deltaHtml = '';
-        var deltaHtml = '';
         if (dash.revDeltaPct !== null && dash.revDeltaPct !== undefined && !isDashHidden) {
           var sign = dash.revDeltaPct > 0 ? '+' : '';
           var col = dash.revDeltaPct >= 0 ? '#16a34a' : '#dc2626';
@@ -763,7 +776,7 @@
         }, 3200);
       }
 
-      function applyBootstrap(d) {
+      function applyBootstrap(d, isSilentBg) {
         bootData = d;
         document.getElementById('skeletonBox').style.display = 'none';
         document.getElementById('screenError').style.display = 'none';
@@ -817,8 +830,9 @@
         document.getElementById('finActionsCard').style.display = finForms.length ? 'block' : 'none';
         if (finForms.length) document.getElementById('finBtns').innerHTML = renderTiles(finForms);
         
-        if (d.closeShift) renderCsFields();
-        if (d.finance) {
+        var skipInputReset = !!(isSilentBg && isUserTypingInForms());
+        if (d.closeShift && !skipInputReset) renderCsFields();
+        if (d.finance && !skipInputReset) {
           fillSel('maFinWallet', d.finance.wallets || []);
           fillSel('maFinWalletTo', d.finance.wallets || []);
           if ((d.finance.wallets || []).length > 1) document.getElementById('maFinWalletTo').selectedIndex = 1;
