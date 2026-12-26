@@ -1478,7 +1478,10 @@
           ov.classList.remove('dragging');
         }
         if (tg && tg.BackButton) tg.BackButton.hide();
+        var keptSal = _warmCache['getLastSalaryReportPreview'], keptFin = _warmCache['getLastFinReportsPreview'];
         _warmCache = {}; _warmRev = 0;
+        if (keptSal) _warmCache['getLastSalaryReportPreview'] = keptSal;
+        if (keptFin) _warmCache['getLastFinReportsPreview'] = keptFin;
         setTimeout(function() {
           if (seqId !== _formSeq) return;
           fr.onload = null;
