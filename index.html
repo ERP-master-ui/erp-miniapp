@@ -832,7 +832,7 @@
         if (finForms.length) document.getElementById('finBtns').innerHTML = renderTiles(finForms);
         
         var skipInputReset = !!(isSilentBg && isUserTypingInForms());
-        if (d.closeShift && !skipInputReset) renderCsFields();
+        if (d.closeShift && !skipInputReset) onMaCsDateChange();
         if (d.finance && !skipInputReset) {
           fillSel('maFinWallet', d.finance.wallets || []);
           fillSel('maFinWalletTo', d.finance.wallets || []);
