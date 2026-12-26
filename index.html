@@ -557,9 +557,10 @@
         if (btn) btn.disabled = true;
         var ico = document.getElementById('refreshIco');
         if (ico) ico.classList.add('spin-ico');
+        _warmCache = {}; _warmRev = 0;
         try {
           Object.keys(localStorage).forEach(function(k) {
-            if (k.indexOf('MA_FRM_') === 0) localStorage.removeItem(k);
+            if (k.indexOf('MA_FRM_') === 0 || k.indexOf('MA_ANL_') === 0) localStorage.removeItem(k);
           });
         } catch (e) {}
         loadBootstrap(true, 0).then(function() {
@@ -603,10 +604,24 @@
           if (has('calendar')) tasks.push('getCalendarInitData');
           if (has('history')) tasks.push('getOperationsHistoryData');
           if (has('calc_salary') || has('batch_pay')) tasks.push('getLastSalaryReportPreview');
-          if (has('reports_fin')) { tasks.push('getFinModulesState'); tasks.push('getLastFinReportsPreview'); tasks.push('getBusinessAnalyticsData'); }
+          if (has('reports_fin')) { tasks.push('getFinModulesState'); tasks.push('getLastFinReportsPreview'); }
           tasks.forEach(function(fn) {
             callMa('rpc', [fn, []], 0, false).then(function(r) { _warmCache[fn] = r.result; }).catch(function() {});
           });
+          if (bootData.canViewAnalytics) {
+            var anlKey = 'MA_ANL_' + (TENANT_CODE || 'DEF');
+            try {
+              var savedAnl = JSON.parse(localStorage.getItem(anlKey) || 'null');
+              if (savedAnl && savedAnl.rev === rev && savedAnl.data) {
+                _warmCache['getBusinessAnalyticsData'] = savedAnl.data;
+                return;
+              }
+            } catch (e) {}
+            callMa('rpc', ['getBusinessAnalyticsData', [{ knownMonths: bootData.availMonths || [] }]], 0, false).then(function(r) {
+              _warmCache['getBusinessAnalyticsData'] = r.result;
+              try { localStorage.setItem(anlKey, JSON.stringify({ rev: rev, data: r.result })); } catch (e) {}
+            }).catch(function() {});
+          }
         }, 1200);
       }
       document.addEventListener('visibilitychange', function() {
@@ -783,12 +798,12 @@
         ].filter(function(f) { return has(f.code); });
 
         var finForms = [
-          { code: 'reports_fin', page: 'AnalyticsForm', ico: '📈', lbl: 'Аналитика бизнеса' },
-          { code: 'history', page: 'HistoryForm', ico: '↩️', lbl: 'История операций' },
-          { code: 'calendar', page: 'CalendarForm', ico: '📆', lbl: 'Платёжный календарь' },
-          { code: 'reports_fin', page: 'FinReportPicker', ico: '📊', lbl: 'Отчёты ДДС и ОПиУ' },
-          { code: 'directories', page: 'DirectoriesForm', ico: '🛠', lbl: 'Справочники' }
-        ].filter(function(f) { return has(f.code); });
+          { ok: !!d.canViewAnalytics, page: 'AnalyticsForm', ico: '📈', lbl: 'Аналитика бизнеса' },
+          { ok: has('history'), page: 'HistoryForm', ico: '↩️', lbl: 'История операций' },
+          { ok: has('calendar'), page: 'CalendarForm', ico: '📆', lbl: 'Платёжный календарь' },
+          { ok: has('reports_fin'), page: 'FinReportPicker', ico: '📊', lbl: 'Отчёты ДДС и ОПиУ' },
+          { ok: has('directories'), page: 'DirectoriesForm', ico: '🛠', lbl: 'Справочники' }
+        ].filter(function(f) { return f.ok; });
 
         var renderTiles = function(arr) {
           return arr.map(function(f) {
