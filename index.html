@@ -347,6 +347,7 @@
               <div><label>Имя / Роль (например: Бухгалтер)</label><input type="text" id="maGuestLabel" placeholder="Анна • Бухгалтер"></div>
               <div><label>Уровень доступа</label><select id="maGuestPermSel" onchange="onPermPresetChange('guest')">
                 <option value="reports_fin,history">📊 Финансы и отчёты (ДДС/ОПиУ)</option>
+                <option value="ALL">👔 Управляющий (Полный доступ)</option>
                 <option value="REPORT_ONLY">📩 Только отчёты о смене</option>
                 <option value="close_shift,finance_exp,shift_report">📋 Удалённый администратор</option>
                 <option value="CUSTOM">⚙️ Индивидуальные права</option>
@@ -1124,10 +1125,20 @@
         ['calendar', '📆 Календарь платежей'], ['history', '↩️ История операций'],
         ['reports_fin', '📊 Отчёты ДДС / ОПиУ'], ['directories', '🛠 Справочники']
       ];
+      function isPermAllowedByBootMods(code) {
+        var m = (bootData && bootData.modules) ? bootData.modules : { staff: true, dds: true, opiu: true, calendar: true, telegram: true };
+        var map = {
+          my_cabinet: m.staff, close_shift: m.staff || m.telegram, finance_exp: m.dds || m.opiu,
+          replacement: m.staff, advance: m.staff, shift_report: m.telegram && m.staff,
+          employee: m.staff, rates: m.staff, calendar: m.calendar,
+          history: m.dds || m.opiu || m.staff, reports_fin: m.dds || m.opiu, directories: true
+        };
+        return map[code] !== false;
+      }
       function buildPermChecks(boxId, cls, allowCab) {
         var box = document.getElementById(boxId);
         if (!box || box.innerHTML) return;
-        box.innerHTML = MA_PERM_LIST.filter(function(it) { return allowCab || it[0] !== 'my_cabinet'; }).map(function(it) {
+        box.innerHTML = MA_PERM_LIST.filter(function(it) { return (allowCab || it[0] !== 'my_cabinet') && isPermAllowedByBootMods(it[0]); }).map(function(it) {
           return '<label class="perm-chk"><input type="checkbox" class="' + cls + '" value="' + it[0] + '"> ' + it[1] + '</label>';
         }).join('');
       }
@@ -1142,8 +1153,10 @@
       function collectPermChecks(selId, cls) {
         var val = document.getElementById(selId).value;
         if (val !== 'CUSTOM') return val;
+        var allBoxes = document.querySelectorAll('.' + cls);
         var picked = [];
-        document.querySelectorAll('.' + cls + ':checked').forEach(function(cb) { picked.push(cb.value); });
+        allBoxes.forEach(function(cb) { if (cb.checked) picked.push(cb.value); });
+        if (allBoxes.length > 0 && picked.length === allBoxes.length) return 'ALL';
         return picked.length > 0 ? picked.join(',') : 'NONE';
       }
       function onPermPresetChange(kind) {
@@ -1160,6 +1173,16 @@
         else if (confirm(msg)) { cb(); }
       }
       function renderBotAccessPanel(dir) {
+        var mods = (bootData && bootData.modules) ? bootData.modules : { staff: true, telegram: true };
+        ['maBotPermSel', 'maGuestPermSel'].forEach(function(sId) {
+          var sEl = document.getElementById(sId);
+          if (!sEl) return;
+          Array.prototype.forEach.call(sEl.options, function(opt) {
+            if (opt.value === 'REPORT_ONLY') opt.hidden = !(mods.staff && mods.telegram);
+            if (opt.value === 'my_cabinet') opt.hidden = !mods.staff;
+          });
+          if (sEl.options[sEl.selectedIndex] && sEl.options[sEl.selectedIndex].hidden) sEl.value = 'CUSTOM';
+        });
         var sp = dir.sysParams || {};
         document.getElementById('maChatsList').innerHTML = (sp.tgChats || []).map(function(c) {
           var isPend = (c.status === 'PENDING');
