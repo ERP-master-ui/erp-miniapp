@@ -561,7 +561,7 @@
         _warmCache = {}; _warmRev = 0;
         try {
           Object.keys(localStorage).forEach(function(k) {
-            if (k.indexOf('MA_FRM_') === 0 || k.indexOf('MA_ANL_') === 0) localStorage.removeItem(k);
+            if (k.indexOf('MA_FRM_') === 0 || k.indexOf('MA_ANL_') === 0 || k.indexOf('MA_WRM_') === 0) localStorage.removeItem(k);
           });
         } catch (e) {}
         loadBootstrap(true, 0).then(function() {
@@ -585,6 +585,7 @@
               try { localStorage.setItem(CACHE_KEY, JSON.stringify(cachedSnap)); } catch (e) {}
             }
             applyBootstrap(cachedSnap.data);
+            scheduleWarmupForms(cachedSnap.rev);
             return;
           }
           res.result.appVersion = res.appVersion;
@@ -612,6 +613,14 @@
       function scheduleWarmupForms(rev) {
         if (!rev || _warmRev === rev) return;
         _warmRev = rev;
+        var wrmKey = 'MA_WRM_' + (TENANT_CODE || 'DEF');
+        try {
+          var savedWrm = JSON.parse(localStorage.getItem(wrmKey) || 'null');
+          if (savedWrm && savedWrm.rev === rev && savedWrm.map) {
+            Object.assign(_warmCache, savedWrm.map);
+            return;
+          }
+        } catch (e) {}
         setTimeout(function() {
           if (!bootData) return;
           var perms = bootData.perms || [], has = function(c) { return perms.indexOf(c) !== -1; };
@@ -620,8 +629,15 @@
           if (has('history')) tasks.push('getOperationsHistoryData');
           if (has('calc_salary') || has('batch_pay')) tasks.push('getLastSalaryReportPreview');
           if (has('reports_fin')) { tasks.push('getFinModulesState'); tasks.push('getLastFinReportsPreview'); }
+          var doneCnt = 0;
           tasks.forEach(function(fn) {
-            callMa('rpc', [fn, []], 0, false).then(function(r) { _warmCache[fn] = r.result; }).catch(function() {});
+            callMa('rpc', [fn, []], 0, false).then(function(r) {
+              _warmCache[fn] = r.result;
+              doneCnt++;
+              if (doneCnt === tasks.length) {
+                try { localStorage.setItem(wrmKey, JSON.stringify({ rev: rev, map: _warmCache })); } catch (e) {}
+              }
+            }).catch(function() {});
           });
           if (bootData.canViewAnalytics) {
             var anlKey = 'MA_ANL_' + (TENANT_CODE || 'DEF');
