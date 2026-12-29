@@ -861,14 +861,10 @@
               throw err;
             });
           };
-          return attemptSend(isResumeOnStart ? 0 : 2).then(function(res) {
+          return attemptSend(isResumeOnStart ? 0 : 2).then(function() {
             var after = readOutbox();
             after.shift();
             writeOutbox(after);
-            if (res && res.rev && cachedSnap) {
-              cachedSnap.rev = res.rev;
-              saveCachedSnap();
-            }
             markPendingItemsSynced(task.targetIds || []);
             return runNext();
           }).catch(function(err) {
@@ -1321,14 +1317,25 @@
         var deltaRev = Math.round((newSum - oldShiftSum) * 100) / 100;
         var now = new Date();
         if (bootData && bootData.dashboard && (mNum - 1) === now.getMonth() && yNum === now.getFullYear()) {
-          bootData.dashboard.monthRev = Math.round((bootData.dashboard.monthRev + deltaRev) * 100) / 100;
-          bootData.dashboard.lastShiftRev = newSum;
-          bootData.dashboard.lastShiftDate = dateStr;
+          var dash = bootData.dashboard;
+          dash.monthRev = Math.round((dash.monthRev + deltaRev) * 100) / 100;
+          if (newSum > 0 && dNum >= (dash.lflMaxDay || 0)) {
+            dash.lflMaxDay = dNum;
+            dash.lastShiftRev = newSum;
+            dash.lastShiftDate = dateStr;
+          }
+          if (Array.isArray(dash.prevDaily) && dash.prevDaily.length > 0 && dash.lflMaxDay > 0) {
+            var capD = Math.min(dash.prevDaily.length, dash.lflMaxDay);
+            var prevSum = 0;
+            for (var pi = 0; pi < capD; pi++) prevSum += (dash.prevDaily[pi] || 0);
+            dash.lflLabel = 'к 1–' + capD + ' ' + (dash.prevShort || '');
+            dash.revDeltaPct = (prevSum > 0 && dash.monthRev > 0) ? Math.round(((dash.monthRev - prevSum) / prevSum) * 100) : null;
+          }
           var shortDt = ('0' + dNum).slice(-2) + '.' + ('0' + mNum).slice(-2);
-          (bootData.dashboard.chart14 || []).forEach(function(bar) {
+          (dash.chart14 || []).forEach(function(bar) {
             if (bar.date === shortDt) bar.rev = Math.max(0, Math.round((bar.rev + deltaRev) * 100) / 100);
           });
-          renderOwnerDashboard(bootData.dashboard);
+          renderOwnerDashboard(dash);
         }
         saveCachedSnap();
         haptic('ok');
