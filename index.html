@@ -255,6 +255,7 @@
       <div id="tabShift" class="tab-view" style="display:none;">
         <div id="csBadge" class="cs-bar"></div>
         <div id="maCsNoMonthWarn" class="alert-card danger" style="display:none;"></div>
+        <div id="maCsStatusInfo" class="ok-banner"></div>
         <div class="card">
           <div class="sec-title"><span>✅ Закрытие смены</span></div>
           <div class="grid-2 form-grid">
@@ -273,8 +274,8 @@
             <div class="sec-title"><span>3. Состав смены</span></div>
             <div id="maStaffBox"></div>
           </div>
-          <div style="margin-top:12px;"><label>Комментарий к смене</label><input type="text" id="maCsComment" placeholder="Необязательно"></div>
-          <label style="display:flex; align-items:center; gap:9px; margin:14px 0; cursor:pointer; font-size:13.5px; color:var(--text);"><input type="checkbox" id="maCsTg" checked style="width:20px; height:20px;"> 📤 Отправить отчёт в Telegram</label>
+          <div style="margin-top:12px;"><label>Комментарий к смене</label><input type="text" id="maCsComment" placeholder="Необязательно" oninput="recalcMaCs()"></div>
+          <label style="display:flex; align-items:center; gap:9px; margin:14px 0; cursor:pointer; font-size:13.5px; color:var(--text);"><input type="checkbox" id="maCsTg" checked style="width:20px; height:20px;" onchange="recalcMaCs()"> 📤 Отправить отчёт в Telegram</label>
           <button type="button" class="btn btn-ok" id="maCsBtn" onclick="submitMaCloseShift()">✅ Закрыть смену</button>
         </div>
       </div>
@@ -309,6 +310,7 @@
           </div>
 
           <button type="button" class="btn" id="maFinBtn" onclick="submitMaFinance()">💾 Сохранить операции</button>
+          <div id="maFinRecentFeed" class="recent-feed"></div>
         </div>
       </div>
 
@@ -337,6 +339,7 @@
           </div>
           <div style="margin-bottom:14px;"><label>Комментарий</label><input type="text" id="maOpCmt" placeholder="Необязательно"></div>
           <button type="button" class="btn" id="maOpBtn" onclick="submitMaOp()">💾 Провести операцию</button>
+          <div id="maOpRecentFeed" class="recent-feed"></div>
         </div>
       </div>
 
@@ -885,8 +888,35 @@
           if (readOutbox().length === 0) loadBootstrap(false, 0);
         });
       }
+      var _recentFinSession = [], _recentOpSession = [];
+      function renderRecentFeeds() {
+        var fBox = document.getElementById('maFinRecentFeed');
+        if (fBox) {
+          if (_recentFinSession.length > 0) {
+            fBox.innerHTML = '<div style="margin-bottom:4px;font-weight:700;">Только что добавлено:</div>' +
+              _recentFinSession.slice(0, 4).map(function(x) { return '<div class="recent-feed-item"><span>• ' + x.title + '</span><span>' + x.amount.toLocaleString('ru-RU') + ' ₽</span></div>'; }).join('');
+            fBox.style.display = 'block';
+          } else { fBox.style.display = 'none'; }
+        }
+        var oBox = document.getElementById('maOpRecentFeed');
+        if (oBox) {
+          if (_recentOpSession.length > 0) {
+            oBox.innerHTML = '<div style="margin-bottom:4px;font-weight:700;">Только что проведено:</div>' +
+              _recentOpSession.slice(0, 4).map(function(x) { return '<div class="recent-feed-item"><span>• ' + x.title + '</span><span>' + x.amount.toLocaleString('ru-RU') + ' ₽</span></div>'; }).join('');
+            oBox.style.display = 'block';
+          } else { oBox.style.display = 'none'; }
+        }
+      }
+      function removeRecentByIds(ids) {
+        if (!ids || !ids.length) return;
+        _recentFinSession = _recentFinSession.filter(function(x) { return ids.indexOf(x.id) === -1; });
+        _recentOpSession = _recentOpSession.filter(function(x) { return ids.indexOf(x.id) === -1; });
+        renderRecentFeeds();
+      }
       function cancelFailedOutboxTask(taskId) {
         haptic('light');
+        var targetTask = readOutbox().filter(function(t) { return t.id === taskId; })[0];
+        if (targetTask && targetTask.targetIds) removeRecentByIds(targetTask.targetIds);
         var list = readOutbox().filter(function(t) { return t.id !== taskId; });
         writeOutbox(list);
         renderOutboxBanner(list[0] || null);
@@ -907,6 +937,7 @@
       function optimisticHistoryAction(kind, payload, hDataRef) {
         haptic('ok');
         if (kind === 'DEL_FIN') {
+          removeRecentByIds([payload.id]);
           var idx = (hDataRef.finList || []).findIndex(function(x) { return x.id === payload.id; });
           var removed = (idx !== -1) ? hDataRef.finList.splice(idx, 1)[0] : null;
           if (removed) {
@@ -939,6 +970,7 @@
           enqueueOutboxTask({ id: genClientOpId('OB'), idempKey: genClientOpId('IDM'), kind: 'EDIT_FIN', label: 'Правка операции ' + payload.amount + ' ₽', fn: 'rpc', args: ['updateFinanceHistoryItem', [payload]], targetIds: [payload.id] });
         }
         else if (kind === 'DEL_SAL') {
+          removeRecentByIds([payload.id]);
           var sIdx = (hDataRef.salList || []).findIndex(function(x) { return x.id === payload.id; });
           var sRem = (sIdx !== -1) ? hDataRef.salList.splice(sIdx, 1)[0] : null;
           if (sRem && sRem.wallet && sRem.opType !== 'Штраф') {
@@ -1251,9 +1283,29 @@
         document.getElementById('maStaffSec').style.display = (cs.hasStaff === false) ? 'none' : 'block';
         document.getElementById('maStaffBox').innerHTML = (cs.roles || []).map(function(rl) {
           var list = (shData.staffGroups && shData.staffGroups[rl]) || []; if (!list.length) return '';
-          return '<div style="margin-bottom:8px;"><div style="font-size:11.5px;font-weight:700;color:var(--hint);margin-bottom:3px;">' + rl + '</div>' + list.map(function(emp) { return '<span class="pill' + (emp.worked ? ' on' : '') + '" data-k="' + rl + '|' + emp.name + '" onclick="haptic(\'light\');this.classList.toggle(\'on\')">' + emp.name + '</span>'; }).join('') + '</div>';
+          return '<div style="margin-bottom:8px;"><div style="font-size:11.5px;font-weight:700;color:var(--hint);margin-bottom:3px;">' + rl + '</div>' + list.map(function(emp) { return '<span class="pill' + (emp.worked ? ' on' : '') + '" data-k="' + rl + '|' + emp.name + '" onclick="haptic(\'light\');this.classList.toggle(\'on\');recalcMaCs()">' + emp.name + '</span>'; }).join('') + '</div>';
         }).join('') || '<div style="color:var(--hint);font-size:12px;">Нет сотрудников</div>';
+
+        var initChSum = 0;
+        for (var ck in (shData.existingChannels || {})) initChSum += (parseFloat(shData.existingChannels[ck]) || 0);
+        var initWorkedAny = false;
+        for (var rk in (shData.staffGroups || {})) {
+          if ((shData.staffGroups[rk] || []).some(function(e) { return !!e.worked; })) initWorkedAny = true;
+        }
+        _csWasClosed = (initChSum > 0 || initWorkedAny);
+        _csSavedSum = Math.round(initChSum * 100) / 100;
+        _csSavedSig = _csWasClosed ? buildCsStateSig() : '';
+        _csSavedTg = !!document.getElementById('maCsTg').checked;
         recalcMaCs();
+      }
+      var _csWasClosed = false, _csSavedSig = '', _csSavedTg = true, _csSavedSum = 0;
+      function buildCsStateSig() {
+        var ch = {}, cs = {}, wk = [];
+        document.querySelectorAll('.ma-ch').forEach(function(i) { ch[i.getAttribute('data-k')] = parseFloat(i.value) || 0; });
+        document.querySelectorAll('.ma-cs').forEach(function(i) { cs[i.getAttribute('data-k')] = parseFloat(i.value) || 0; });
+        document.querySelectorAll('#maStaffBox .pill.on').forEach(function(p) { wk.push(p.getAttribute('data-k')); });
+        var cmt = document.getElementById('maCsComment') ? document.getElementById('maCsComment').value.trim() : '';
+        return JSON.stringify([ch, cs, wk.sort(), cmt]);
       }
       function applyCashRemainder(idx) {
         var inp = document.getElementById('maCsInp_' + idx);
@@ -1279,14 +1331,47 @@
           if (diff > 0) { btn.style.display = 'inline-block'; btn.textContent = '+' + diff.toLocaleString('ru-RU'); }
           else { btn.style.display = 'none'; }
         });
-        var b = document.getElementById('csBadge'), sbBtn = document.getElementById('maCsBtn');
+        var b = document.getElementById('csBadge'), sbBtn = document.getElementById('maCsBtn'), stBox = document.getElementById('maCsStatusInfo');
         var statusTxt = (diff === 0) ? '✅ Касса сошлась' : (diff > 0 ? ('⚠️ Остаток: ' + diff.toLocaleString('ru-RU') + ' ₽') : ('⚠️ Перебор: +' + Math.abs(diff).toLocaleString('ru-RU') + ' ₽'));
         b.innerHTML = '<span>Выручка: ' + s1.toLocaleString('ru-RU') + ' ₽</span><span>' + statusTxt + '</span>';
         b.style.color = (diff === 0) ? '#16a34a' : '#dc2626';
         b.style.borderColor = (diff === 0) ? 'rgba(22,163,74,0.38)' : 'rgba(220,38,38,0.38)';
         var noMonth = (document.getElementById('maCsNoMonthWarn') && document.getElementById('maCsNoMonthWarn').style.display !== 'none');
-        sbBtn.disabled = (diff !== 0 || noMonth);
-        sbBtn.textContent = noMonth ? '⛔ Сначала создайте лист месяца' : ((diff === 0) ? ('✅ Закрыть смену (' + s1.toLocaleString('ru-RU') + ' ₽)') : '⚠️ Сведите кассу, чтобы закрыть смену');
+
+        if (stBox) {
+          if (_csWasClosed && !noMonth) {
+            stBox.textContent = '✅ Смена за ' + getRuDate('maCsDate') + ' уже закрыта (выручка ' + _csSavedSum.toLocaleString('ru-RU') + ' ₽)';
+            stBox.style.display = 'block';
+          } else {
+            stBox.style.display = 'none';
+          }
+        }
+
+        if (noMonth) {
+          sbBtn.disabled = true;
+          sbBtn.textContent = '⛔ Сначала создайте лист месяца';
+        } else if (diff !== 0) {
+          sbBtn.disabled = true;
+          sbBtn.textContent = '⚠️ Сведите кассу, чтобы закрыть смену';
+        } else if (_csWasClosed) {
+          var curSig = buildCsStateSig();
+          var curTg = !!document.getElementById('maCsTg').checked;
+          var isDataChanged = (curSig !== _csSavedSig);
+          var isTgToggled = (curTg !== _csSavedTg);
+          if (!isDataChanged && !isTgToggled) {
+            sbBtn.disabled = true;
+            sbBtn.textContent = '✅ Смена уже закрыта (' + s1.toLocaleString('ru-RU') + ' ₽)';
+          } else if (!isDataChanged && isTgToggled) {
+            sbBtn.disabled = false;
+            sbBtn.textContent = curTg ? ('📤 Отправить отчёт в Telegram (' + s1.toLocaleString('ru-RU') + ' ₽)') : ('💾 Сохранить без отправки (' + s1.toLocaleString('ru-RU') + ' ₽)');
+          } else {
+            sbBtn.disabled = false;
+            sbBtn.textContent = '🔄 Обновить закрытую смену (' + s1.toLocaleString('ru-RU') + ' ₽)';
+          }
+        } else {
+          sbBtn.disabled = false;
+          sbBtn.textContent = '✅ Закрыть смену (' + s1.toLocaleString('ru-RU') + ' ₽)';
+        }
       }
       function submitMaCloseShift() {
         var btn = document.getElementById('maCsBtn');
@@ -1338,6 +1423,12 @@
           renderOwnerDashboard(dash);
         }
         saveCachedSnap();
+        _csWasClosed = true;
+        _csSavedSum = Math.round(newSum * 100) / 100;
+        _csSavedSig = buildCsStateSig();
+        _csSavedTg = !!sendTg;
+        recalcMaCs();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         haptic('ok');
         showToast('✅ Смена за ' + dateStr + ' закрыта (' + newSum.toLocaleString('ru-RU') + ' ₽)');
         enqueueOutboxTask({
@@ -1512,6 +1603,11 @@
           });
           saveWarmCacheToStorage();
         }
+        items.forEach(function(it) {
+          var lbl = (modeNow === 'Перевод') ? ('Перевод: ' + wf + ' ➔ ' + wt) : (it.article + (it.subcat ? (' • ' + it.subcat) : ''));
+          _recentFinSession.unshift({ id: it.clientOpId, title: lbl, amount: it.amount });
+        });
+        renderRecentFeeds();
         document.getElementById('maTrfAmt').value = '';
         document.getElementById('maTrfCmt').value = '';
         document.getElementById('maFinItemsBox').innerHTML = '';
@@ -1585,6 +1681,8 @@
           });
           saveWarmCacheToStorage();
         }
+        _recentOpSession.unshift({ id: cOpId, title: opType + ': ' + dispName, amount: amt });
+        renderRecentFeeds();
         document.getElementById('maOpAmt').value = '';
         document.getElementById('maOpCmt').value = '';
         haptic('ok');
