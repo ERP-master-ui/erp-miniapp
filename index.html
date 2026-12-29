@@ -18,11 +18,27 @@
         --soft: rgba(128,128,128,0.08);
       }
       * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-      body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 12px 14px calc(88px + env(safe-area-inset-bottom)); font-size: 14px; line-height: 1.4; }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+        background: var(--bg); color: var(--text); margin: 0;
+        padding: 12px 14px calc(88px + env(safe-area-inset-bottom));
+        font-size: 14px; line-height: 1.4;
+      }
       .wrap { max-width: 760px; margin: 0 auto; }
-      .header { display: flex; justify-content: space-between; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 12px 14px; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(0,0,0,0.04); }
+      .header {
+        display: flex; justify-content: space-between; align-items: center;
+        background: var(--card); border: 1px solid var(--border);
+        border-radius: 18px; padding: 12px 14px; margin-bottom: 14px;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+      }
       .h-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
-      .h-logo { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 3px 10px rgba(37,99,235,0.28); }
+      .h-logo {
+        width: 40px; height: 40px; border-radius: 12px;
+        background: linear-gradient(135deg, #2563eb, #1d4ed8);
+        color: #fff; font-weight: 800; font-size: 17px;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0; box-shadow: 0 3px 10px rgba(37,99,235,0.28);
+      }
       .h-title { font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.2px; }
       .h-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600; color: var(--hint); margin-top: 2px; }
       .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.03); }
@@ -31,12 +47,22 @@
       .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
       @media (max-width: 480px) { .grid-2.form-grid { grid-template-columns: 1fr; } }
       label { display: block; font-size: 12px; font-weight: 600; color: var(--hint); margin-bottom: 5px; }
-      input, select { width: 100%; height: 46px; padding: 0 13px; border: 1px solid rgba(128,128,128,0.24); border-radius: 12px; font-size: 16px; background: var(--bg); color: var(--text); font-family: inherit; transition: border-color .15s; font-variant-numeric: tabular-nums; }
+      input, select {
+        width: 100%; height: 46px; padding: 0 13px;
+        border: 1px solid rgba(128,128,128,0.24); border-radius: 12px;
+        font-size: 16px; background: var(--bg); color: var(--text);
+        font-family: inherit; transition: border-color .15s; font-variant-numeric: tabular-nums;
+      }
       body.dark input, body.dark select { border-color: rgba(255,255,255,0.18); }
       body.dark input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.85); opacity: 0.85; }
       select { appearance: none; -webkit-appearance: none; padding-right: 36px; background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; }
       input:focus, select:focus, body.dark input:focus, body.dark select:focus { outline: none; border-color: var(--btn); box-shadow: 0 0 0 2px rgba(37,99,235,0.18); }
-      .btn { width: 100%; min-height: 48px; padding: 12px 16px; border: none; border-radius: 14px; background: var(--btn); color: var(--btn-txt); font-size: 15px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; transition: transform .1s, opacity .15s; }
+      .btn {
+        width: 100%; min-height: 48px; padding: 12px 16px; border: none; border-radius: 14px;
+        background: var(--btn); color: var(--btn-txt); font-size: 15px; font-weight: 700;
+        cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+        gap: 7px; transition: transform .1s, opacity .15s;
+      }
       .btn:active { transform: scale(0.98); }
       .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
       .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 12.5px; border-radius: 10px; width: auto; }
@@ -128,11 +154,19 @@
       body.dark .spk-days span.wknd { color: #60a5fa; }
       @keyframes sh { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
       .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 11px 18px; border-radius: 24px; font-size: 13.5px; font-weight: 600; z-index: 999; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.28); max-width: 92%; text-align: center; }
+      .dash-verifying { opacity: 0.55; transition: opacity 0.2s ease; }
+      .sync-pill { font-size: 11px; font-weight: 700; color: var(--btn); background: rgba(37,99,235,0.12); padding: 2px 8px; border-radius: 8px; text-transform: none; letter-spacing: 0; }
+      .outbox-err { position: sticky; top: 8px; z-index: 650; background: #dc2626; color: #fff; border-radius: 14px; padding: 11px 13px; margin-bottom: 12px; font-size: 12.5px; font-weight: 600; box-shadow: 0 6px 20px rgba(220,38,38,0.32); display: none; }
+      .outbox-err-btns { display: flex; gap: 8px; margin-top: 8px; }
+      .outbox-err-btns button { flex: 1; border: none; border-radius: 9px; padding: 7px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+      .ob-btn-retry { background: #fff; color: #dc2626; }
+      .ob-btn-cancel { background: rgba(0,0,0,0.22); color: #fff; }
     </style>
   </head>
   <body>
     <div id="toast" class="toast"></div>
     <div class="wrap">
+      <div id="outboxErrBanner" class="outbox-err"></div>
       <div class="header">
         <div class="h-left">
           <div class="h-logo" id="hdrLogo">E</div>
@@ -171,7 +205,7 @@
         </div>
         <div id="ownerDashCard" class="card" style="display:none;">
           <div class="sec-title">
-            <span>📊 Сводка заведения</span>
+            <span style="display:inline-flex;align-items:center;gap:7px;">📊 Сводка заведения <span id="dashSyncPill" class="sync-pill" style="display:none;">🔄 Сверяем...</span></span>
             <button type="button" id="dashEyeBtn" class="eye-btn" onclick="toggleDashHide()">👁 Скрыть</button>
           </div>
           <div class="grid-2" id="dashRevGrid"></div>
@@ -217,7 +251,7 @@
           <div class="grid-2" id="finBtns"></div>
         </div>
       </div>
-      
+
       <div id="tabShift" class="tab-view" style="display:none;">
         <div id="csBadge" class="cs-bar"></div>
         <div id="maCsNoMonthWarn" class="alert-card danger" style="display:none;"></div>
@@ -227,22 +261,18 @@
             <div><label>Дата смены</label><input type="date" id="maCsDate" onchange="onMaCsDateChange()"></div>
             <div id="maCsShiftBox" style="display:none;"><label>Смена</label><select id="maCsShift" onchange="renderCsFields()"><option value="День">☀️ День</option><option value="Ночь">🌙 Ночь</option></select></div>
           </div>
-
           <div class="cs-sec">
             <div class="sec-title"><span>1. Каналы оплаты</span><span id="maChanTot" style="color:var(--text);">0 ₽</span></div>
             <div id="maChanBox" class="grid-2"></div>
           </div>
-
           <div class="cs-sec">
             <div class="sec-title"><span>2. Распределение по цехам</span><span id="maCashTot" style="color:var(--text);">0 ₽</span></div>
             <div id="maCashBox" class="grid-2"></div>
           </div>
-
           <div id="maStaffSec" class="cs-sec">
             <div class="sec-title"><span>3. Состав смены</span></div>
             <div id="maStaffBox"></div>
           </div>
-
           <div style="margin-top:12px;"><label>Комментарий к смене</label><input type="text" id="maCsComment" placeholder="Необязательно"></div>
           <label style="display:flex; align-items:center; gap:9px; margin:14px 0; cursor:pointer; font-size:13.5px; color:var(--text);"><input type="checkbox" id="maCsTg" checked style="width:20px; height:20px;"> 📤 Отправить отчёт в Telegram</label>
           <button type="button" class="btn btn-ok" id="maCsBtn" onclick="submitMaCloseShift()">✅ Закрыть смену</button>
@@ -397,7 +427,7 @@
         var hint = tp.hint_color || (isDark ? '#8b9bb4' : '#6b7280');
         var btn = tp.button_color || '#2563eb';
         var btnTxt = tp.button_text_color || '#ffffff';
-        var svgNs = 'http://www.w3.org/2000/svg';
+        var svgNs = 'http://' + 'www.' + 'w3.' + 'org/2000/svg';
         var arrowSvg = encodeURIComponent('<svg xmlns="' + svgNs + '" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="' + (isDark ? '#a3b1c6' : '#6b7280') + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>');
         var css = ':root{color-scheme:' + (isDark ? 'dark' : 'light') + ';}body{background:' + bg + '!important;color:' + txt + '!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif!important;padding-bottom:24px!important;}';
         css += 'select{appearance:none!important;-webkit-appearance:none!important;padding-right:36px!important;background-image:url("data:image/svg+xml,' + arrowSvg + '")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:16px!important;}';
@@ -468,9 +498,13 @@
       var TENANT_CODE = qp.get('t') || '';
       var CORE_URL = qp.get('core') || '';
       var ALLOWED_CORE_PREFIX = 'https://script.google.com/macros/s/';
-      var bootData = null, curTabId = 'tabHome', cachedSnap = null;
-      var CACHE_KEY = 'MA_BOOT_' + (TENANT_CODE || 'DEF');
-
+      var TG_UID = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) ? String(tg.initDataUnsafe.user.id) : '0';
+      var USER_SCOPE = (TENANT_CODE || 'DEF') + '_' + TG_UID;
+      var bootData = null, curTabId = 'tabHome', cachedSnap = null, isDashVerifying = false;
+      var CACHE_KEY = 'MA_BOOT_' + USER_SCOPE;
+      var WRM_KEY = 'MA_WRM_' + USER_SCOPE;
+      var ANL_KEY = 'MA_ANL_' + USER_SCOPE;
+      var OUTBOX_KEY = 'MA_OUTBOX_' + USER_SCOPE;
       function haptic(kind) {
         try {
           if (!tg || !tg.HapticFeedback) return;
@@ -507,17 +541,54 @@
         var targetDt = usePrev ? new Date(dt.getFullYear(), dt.getMonth() - 1, 1) : dt;
         document.getElementById('maOpPeriod').value = ('0' + (targetDt.getMonth() + 1)).slice(-2) + '.' + targetDt.getFullYear();
       }
+      function getTodayTag() { return new Date().toISOString().slice(0, 10); }
+      function saveCachedSnap() {
+        if (!cachedSnap) return;
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(cachedSnap)); } catch (e) {}
+      }
+      function saveWarmCacheToStorage() {
+        if (!cachedSnap || !cachedSnap.rev) return;
+        try { localStorage.setItem(WRM_KEY, JSON.stringify({ rev: cachedSnap.rev, map: _warmCache })); } catch (e) {}
+      }
+      function setDashVerifyState(verifying) {
+        isDashVerifying = !!verifying;
+        var pill = document.getElementById('dashSyncPill');
+        var revG = document.getElementById('dashRevGrid');
+        var walS = document.getElementById('dashWalletsSec');
+        var alB = document.getElementById('homeAlertsBox');
+        if (pill) pill.style.display = isDashVerifying ? 'inline-block' : 'none';
+        [revG, walS, alB].forEach(function(el) { if (el) el.classList.toggle('dash-verifying', isDashVerifying); });
+      }
+
       window.onload = function() {
-        var todayIso = new Date().toISOString().slice(0, 10);
+        var todayIso = getTodayTag();
         ['maCsDate', 'maFinDate', 'maOpDate'].forEach(function(id) { var el = document.getElementById(id); if (el) el.value = todayIso; });
         syncMaOpPeriod(false);
         try { cachedSnap = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) {}
-        loadBootstrap(true, (cachedSnap && cachedSnap.data) ? cachedSnap.rev : 0);
+        var hasValidSnap = !!(cachedSnap && cachedSnap.data && cachedSnap.day === todayTag());
+        if (hasValidSnap) {
+          try {
+            var sw = JSON.parse(localStorage.getItem(WRM_KEY) || 'null');
+            if (sw && sw.rev === cachedSnap.rev && sw.map) Object.assign(_warmCache, sw.map);
+          } catch (e) {}
+          applyBootstrap(cachedSnap.data, false);
+          setDashVerifyState(true);
+        }
+        var outbox = readOutbox();
+        if (outbox.length > 0) {
+          processOutbox(true).finally(function() {
+            loadBootstrap(!hasValidSnap, 0);
+          });
+        } else {
+          loadBootstrap(!hasValidSnap, hasValidSnap ? cachedSnap.rev : 0);
+        }
       };
 
       function forceLockScreen(msg) {
         cachedSnap = null;
-        try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
+        try { localStorage.removeItem(CACHE_KEY); localStorage.removeItem(OUTBOX_KEY); } catch (e) {}
+        setCloseConfirm(false);
+        document.getElementById('outboxErrBanner').style.display = 'none';
         document.getElementById('skeletonBox').style.display = 'none';
         document.getElementById('formOverlay').style.display = 'none';
         document.getElementById('formFrame').srcdoc = '';
@@ -529,10 +600,11 @@
         document.getElementById('screenError').style.display = 'block';
       }
 
-      function callMa(fn, args, clientRev, useIdemp) {
+      function callMa(fn, args, clientRev, useIdemp, fixedIdempKey) {
         if (!CORE_URL || CORE_URL.indexOf(ALLOWED_CORE_PREFIX) !== 0) return Promise.reject(new Error('Некорректный адрес сервера ERP.'));
         var payload = { miniapp: true, t: TENANT_CODE, initData: tg ? tg.initData : '', fn: fn, args: args || [], clientRev: clientRev || 0 };
-        if (useIdemp) payload.idempotencyKey = Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        if (fixedIdempKey) payload.idempotencyKey = fixedIdempKey;
+        else if (useIdemp) payload.idempotencyKey = Date.now() + '_' + Math.random().toString(36).slice(2, 8);
         return fetch(CORE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
           .then(function(r) { return r.json(); }).then(function(res) {
             if (!res.ok) {
@@ -543,7 +615,6 @@
             return res;
           });
       }
-
       function purgeOldFormCaches(curVer) {
         try {
           var pref = 'MA_FRM_' + curVer + '_';
@@ -561,10 +632,11 @@
         _warmCache = {}; _warmRev = 0;
         try {
           Object.keys(localStorage).forEach(function(k) {
-            if (k.indexOf('MA_FRM_') === 0 || k.indexOf('MA_ANL_') === 0 || k.indexOf('MA_WRM_') === 0) localStorage.removeItem(k);
+            if (k.indexOf('MA_FRM_') === 0 || k.indexOf(ANL_KEY) === 0 || k.indexOf(WRM_KEY) === 0) localStorage.removeItem(k);
           });
         } catch (e) {}
-        loadBootstrap(true, 0).then(function() {
+        setDashVerifyState(true);
+        loadBootstrap(!bootData, 0).then(function() {
           haptic('ok');
           showToast('✅ Данные и шаблоны форм обновлены');
         }).finally(function() {
@@ -575,26 +647,32 @@
 
       function loadBootstrap(showSpinner, knownRev) {
         if (showSpinner) document.getElementById('hdrUser').textContent = 'Проверка доступа...';
-        return callMa('bootstrap', [], knownRev || 0, false).then(function(res) {
+        var effRev = (readOutbox().length > 0) ? 0 : (knownRev || 0);
+        return callMa('bootstrap', [], effRev, false).then(function(res) {
           document.getElementById('skeletonBox').style.display = 'none';
+          setDashVerifyState(false);
           if (res.appVersion) purgeOldFormCaches(res.appVersion);
           if (res.notModified && cachedSnap && cachedSnap.data) {
+            cachedSnap.day = getTodayTag();
             if (res.appVersion && cachedSnap.ver !== res.appVersion) {
               cachedSnap.ver = res.appVersion;
               cachedSnap.data.appVersion = res.appVersion;
-              try { localStorage.setItem(CACHE_KEY, JSON.stringify(cachedSnap)); } catch (e) {}
             }
-            applyBootstrap(cachedSnap.data);
+            saveCachedSnap();
+            if (!bootData) applyBootstrap(cachedSnap.data, false);
             scheduleWarmupForms(cachedSnap.rev);
             return;
           }
           res.result.appVersion = res.appVersion;
           var isSilentBg = (!!bootData && !showSpinner);
-          cachedSnap = { ver: res.appVersion, rev: res.rev, data: res.result };
-          try { localStorage.setItem(CACHE_KEY, JSON.stringify(cachedSnap)); } catch (e) {}
+          cachedSnap = { ver: res.appVersion, rev: res.rev, day: getTodayTag(), data: res.result };
+          saveCachedSnap();
           applyBootstrap(res.result, isSilentBg);
           scheduleWarmupForms(res.rev);
-        }).catch(function(err) { forceLockScreen(err.message); });
+        }).catch(function(err) {
+          setDashVerifyState(false);
+          if (!bootData) forceLockScreen(err.message);
+        });
       }
       function isUserTypingInForms() {
         if (curTabId === 'tabShift') {
@@ -613,11 +691,11 @@
       function scheduleWarmupForms(rev) {
         if (!rev || _warmRev === rev) return;
         _warmRev = rev;
-        var wrmKey = 'MA_WRM_' + (TENANT_CODE || 'DEF');
         try {
-          var savedWrm = JSON.parse(localStorage.getItem(wrmKey) || 'null');
+          var savedWrm = JSON.parse(localStorage.getItem(WRM_KEY) || 'null');
           if (savedWrm && savedWrm.rev === rev && savedWrm.map) {
             Object.assign(_warmCache, savedWrm.map);
+            prefetchMissingFormTemplates();
             return;
           }
         } catch (e) {}
@@ -634,32 +712,283 @@
             callMa('rpc', [fn, []], 0, false).then(function(r) {
               _warmCache[fn] = r.result;
               doneCnt++;
-              if (doneCnt === tasks.length) {
-                try { localStorage.setItem(wrmKey, JSON.stringify({ rev: rev, map: _warmCache })); } catch (e) {}
-              }
+              if (doneCnt === tasks.length) saveWarmCacheToStorage();
             }).catch(function() {});
           });
           if (bootData.canViewAnalytics) {
-            var anlKey = 'MA_ANL_' + (TENANT_CODE || 'DEF');
             try {
-              var savedAnl = JSON.parse(localStorage.getItem(anlKey) || 'null');
+              var savedAnl = JSON.parse(localStorage.getItem(ANL_KEY) || 'null');
               if (savedAnl && savedAnl.rev === rev && savedAnl.data) {
                 _warmCache['getBusinessAnalyticsData'] = savedAnl.data;
+                prefetchMissingFormTemplates();
                 return;
               }
             } catch (e) {}
             callMa('rpc', ['getBusinessAnalyticsData', [{ knownMonths: bootData.availMonths || [] }]], 0, false).then(function(r) {
               _warmCache['getBusinessAnalyticsData'] = r.result;
-              try { localStorage.setItem(anlKey, JSON.stringify({ rev: rev, data: r.result })); } catch (e) {}
+              try { localStorage.setItem(ANL_KEY, JSON.stringify({ rev: rev, data: r.result })); } catch (e) {}
             }).catch(function() {});
           }
-        }, 1200);
+          prefetchMissingFormTemplates();
+        }, 900);
+      }
+      function prefetchMissingFormTemplates() {
+        if (!bootData) return;
+        var ver = bootData.appVersion || 'v3';
+        var perms = bootData.perms || [], has = function(c) { return perms.indexOf(c) !== -1; };
+        var pages = [];
+        if (has('history')) pages.push('HistoryForm');
+        if (has('calendar')) pages.push('CalendarForm');
+        if (bootData.canViewAnalytics) pages.push('AnalyticsForm');
+        if (has('employee')) pages.push('Form');
+        if (has('rates')) pages.push('RoleRatesForm');
+        if (has('replacement')) pages.push('ReplacementForm');
+        if (has('calc_salary')) pages.push('MonthPicker_CALC');
+        if (has('reports_fin')) pages.push('FinReportPicker');
+        if (has('directories')) pages.push('DirectoriesForm');
+        var missing = pages.filter(function(pk) {
+          try { return !localStorage.getItem('MA_FRM_' + ver + '_' + pk); } catch (e) { return false; }
+        });
+        if (!missing.length) return;
+        var idx = 0;
+        var nextFetch = function() {
+          if (idx >= missing.length) return;
+          var pk = missing[idx++];
+          callMa('getFormHtml', [pk], 0, false).then(function(r) {
+            try { localStorage.setItem('MA_FRM_' + ver + '_' + pk, r.result); } catch (e) {}
+            setTimeout(nextFetch, 350);
+          }).catch(function() {});
+        };
+        setTimeout(nextFetch, 1500);
       }
       document.addEventListener('visibilitychange', function() {
         if (document.visibilityState === 'visible' && bootData && cachedSnap) {
-          loadBootstrap(false, cachedSnap.rev || 0);
+          setDashVerifyState(true);
+          var ob = readOutbox();
+          if (ob.length > 0) processOutbox(true).finally(function() { loadBootstrap(false, 0); });
+          else loadBootstrap(false, cachedSnap.rev || 0);
         }
       });
+
+      var _outboxRunning = false, _closeConfirmTimer = null;
+      function setCloseConfirm(on) {
+        try {
+          if (!tg) return;
+          if (on && tg.enableClosingConfirmation) tg.enableClosingConfirmation();
+          else if (!on && tg.disableClosingConfirmation) tg.disableClosingConfirmation();
+        } catch (e) {}
+      }
+      function readOutbox() {
+        try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]') || []; } catch (e) { return []; }
+      }
+      function writeOutbox(arr) {
+        try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(arr || [])); } catch (e) {}
+      }
+      function genClientOpId(prefix) {
+        return prefix + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+      }
+      function adjustWalletLocal(wName, delta) {
+        if (!wName || !delta || !bootData || !bootData.dashboard || !bootData.dashboard.wallets) return;
+        var found = false;
+        bootData.dashboard.wallets.forEach(function(w) {
+          if (w.name === wName) {
+            w.balance = Math.round((w.balance + delta) * 100) / 100;
+            found = true;
+          }
+        });
+        if (found) {
+          bootData.dashboard.totalBalance = Math.round((bootData.dashboard.totalBalance + delta) * 100) / 100;
+        }
+      }
+      function renderOutboxBanner(errTask) {
+        var b = document.getElementById('outboxErrBanner');
+        if (!b) return;
+        if (!errTask) { b.style.display = 'none'; return; }
+        b.innerHTML = '<div>⚠️ <b>Не отправлено:</b> ' + errTask.label + ' (нет связи с сервером)</div>' +
+          '<div class="outbox-err-btns"><button type="button" class="ob-btn-retry" onclick="retryOutboxNow()">🔄 Повторить</button>' +
+          '<button type="button" class="ob-btn-cancel" onclick="cancelFailedOutboxTask(\'' + errTask.id + '\')">✕ Отменить</button></div>';
+        b.style.display = 'block';
+      }
+      function enqueueOutboxTask(task) {
+        var list = readOutbox();
+        if (task.kind === 'DEL_FIN' || task.kind === 'DEL_SAL') {
+          var targetId = task.args[0];
+          var createIdx = list.findIndex(function(t) { return (t.targetIds || []).indexOf(targetId) !== -1 && (t.kind === 'SAVE_FIN' || t.kind === 'SAVE_SAL'); });
+          if (createIdx !== -1 && list[createIdx].targetIds.length === 1) {
+            list.splice(createIdx, 1);
+            writeOutbox(list);
+            if (!list.length) renderOutboxBanner(null);
+            return;
+          }
+        }
+        list.push(task);
+        writeOutbox(list);
+        processOutbox(false);
+      }
+
+      function processOutbox(isResumeOnStart) {
+        if (_outboxRunning) return Promise.resolve();
+        var list = readOutbox();
+        if (!list.length) {
+          setCloseConfirm(false);
+          renderOutboxBanner(null);
+          return Promise.resolve();
+        }
+        _outboxRunning = true;
+        var ico = document.getElementById('refreshIco');
+        if (ico) ico.classList.add('spin-ico');
+        if (isResumeOnStart) showToast('⏳ Синхронизация (' + list.length + ')...');
+        if (_closeConfirmTimer) clearTimeout(_closeConfirmTimer);
+        _closeConfirmTimer = setTimeout(function() { if (readOutbox().length > 0) setCloseConfirm(true); }, 1500);
+
+        var runNext = function() {
+          var curList = readOutbox();
+          if (!curList.length) {
+            _outboxRunning = false;
+            if (_closeConfirmTimer) clearTimeout(_closeConfirmTimer);
+            setCloseConfirm(false);
+            if (ico) ico.classList.remove('spin-ico');
+            renderOutboxBanner(null);
+            if (isResumeOnStart) { haptic('ok'); showToast('✅ Синхронизировано'); }
+            return Promise.resolve();
+          }
+          var task = curList[0];
+          var attemptSend = function(retriesLeft) {
+            return callMa(task.fn, task.args, 0, true, task.idempKey).catch(function(err) {
+              if (retriesLeft > 0) {
+                return new Promise(function(res) { setTimeout(res, 1500); }).then(function() { return attemptSend(retriesLeft - 1); });
+              }
+              throw err;
+            });
+          };
+          return attemptSend(isResumeOnStart ? 0 : 2).then(function(res) {
+            var after = readOutbox();
+            after.shift();
+            writeOutbox(after);
+            if (res && res.rev && cachedSnap) {
+              cachedSnap.rev = res.rev;
+              saveCachedSnap();
+            }
+            markPendingItemsSynced(task.targetIds || []);
+            return runNext();
+          }).catch(function(err) {
+            _outboxRunning = false;
+            if (_closeConfirmTimer) clearTimeout(_closeConfirmTimer);
+            if (ico) ico.classList.remove('spin-ico');
+            setCloseConfirm(true);
+            haptic('err');
+            renderOutboxBanner(task);
+          });
+        };
+        return runNext();
+      }
+      function retryOutboxNow() {
+        haptic('light');
+        renderOutboxBanner(null);
+        processOutbox(true).then(function() {
+          if (readOutbox().length === 0) loadBootstrap(false, 0);
+        });
+      }
+      function cancelFailedOutboxTask(taskId) {
+        haptic('light');
+        var list = readOutbox().filter(function(t) { return t.id !== taskId; });
+        writeOutbox(list);
+        renderOutboxBanner(list[0] || null);
+        if (!list.length) setCloseConfirm(false);
+        _warmCache = {}; _warmRev = 0;
+        try { localStorage.removeItem(WRM_KEY); } catch (e) {}
+        loadBootstrap(false, 0);
+        showToast('Операция отменена');
+      }
+      function markPendingItemsSynced(ids) {
+        if (!ids || !ids.length) return;
+        var h = _warmCache['getOperationsHistoryData'];
+        if (!h) return;
+        (h.finList || []).forEach(function(it) { if (ids.indexOf(it.id) !== -1) delete it._pending; });
+        (h.salList || []).forEach(function(it) { if (ids.indexOf(it.id) !== -1) delete it._pending; });
+        saveWarmCacheToStorage();
+      }
+      function optimisticHistoryAction(kind, payload, hDataRef) {
+        haptic('ok');
+        if (kind === 'DEL_FIN') {
+          var idx = (hDataRef.finList || []).findIndex(function(x) { return x.id === payload.id; });
+          var removed = (idx !== -1) ? hDataRef.finList.splice(idx, 1)[0] : null;
+          if (removed) {
+            if (removed.mode === 'Расход') adjustWalletLocal(removed.walletFrom, removed.amount);
+            else if (removed.mode === 'Прочий приход') adjustWalletLocal(removed.walletTo, -removed.amount);
+            else if (removed.mode === 'Перевод') { adjustWalletLocal(removed.walletFrom, removed.amount); adjustWalletLocal(removed.walletTo, -removed.amount); }
+            if (bootData && bootData.dashboard) renderOwnerDashboard(bootData.dashboard);
+            saveCachedSnap();
+          }
+          _warmCache['getOperationsHistoryData'] = hDataRef;
+          saveWarmCacheToStorage();
+          showToast('🗑️ Операция удалена');
+          enqueueOutboxTask({ id: genClientOpId('OB'), idempKey: genClientOpId('IDM'), kind: 'DEL_FIN', label: 'Удаление операции', fn: 'rpc', args: ['deleteFinanceHistoryItem', [payload.id]], targetIds: [payload.id] });
+        } else if (kind === 'EDIT_FIN') {
+          var item = (hDataRef.finList || []).filter(function(x) { return x.id === payload.id; })[0];
+          if (item) {
+            if (item.mode === 'Расход') adjustWalletLocal(item.walletFrom, item.amount);
+            else if (item.mode === 'Прочий приход') adjustWalletLocal(item.walletTo, -item.amount);
+            else if (item.mode === 'Перевод') { adjustWalletLocal(item.walletFrom, item.amount); adjustWalletLocal(item.walletTo, -item.amount); }
+            Object.assign(item, payload, { _pending: true });
+            if (item.mode === 'Расход') adjustWalletLocal(item.walletFrom, -item.amount);
+            else if (item.mode === 'Прочий приход') adjustWalletLocal(item.walletTo, item.amount);
+            else if (item.mode === 'Перевод') { adjustWalletLocal(item.walletFrom, -item.amount); adjustWalletLocal(item.walletTo, item.amount); }
+            if (bootData && bootData.dashboard) renderOwnerDashboard(bootData.dashboard);
+            saveCachedSnap();
+          }
+          _warmCache['getOperationsHistoryData'] = hDataRef;
+          saveWarmCacheToStorage();
+          showToast('✅ Изменения сохранены');
+          enqueueOutboxTask({ id: genClientOpId('OB'), idempKey: genClientOpId('IDM'), kind: 'EDIT_FIN', label: 'Правка операции ' + payload.amount + ' ₽', fn: 'rpc', args: ['updateFinanceHistoryItem', [payload]], targetIds: [payload.id] });
+        }
+        else if (kind === 'DEL_SAL') {
+          var sIdx = (hDataRef.salList || []).findIndex(function(x) { return x.id === payload.id; });
+          var sRem = (sIdx !== -1) ? hDataRef.salList.splice(sIdx, 1)[0] : null;
+          if (sRem && sRem.wallet && sRem.opType !== 'Штраф') {
+            adjustWalletLocal(sRem.wallet, sRem.amount);
+            if (bootData && bootData.dashboard) renderOwnerDashboard(bootData.dashboard);
+            saveCachedSnap();
+          }
+          _warmCache['getOperationsHistoryData'] = hDataRef;
+          saveWarmCacheToStorage();
+          showToast('🗑️ Запись удалена');
+          enqueueOutboxTask({ id: genClientOpId('OB'), idempKey: genClientOpId('IDM'), kind: 'DEL_SAL', label: 'Удаление выплаты', fn: 'rpc', args: ['deleteSalaryOpHistoryItem', [payload.id]], targetIds: [payload.id] });
+        } else if (kind === 'EDIT_SAL') {
+          var sIt = (hDataRef.salList || []).filter(function(x) { return x.id === payload.id; })[0];
+          if (sIt) {
+            if (sIt.wallet && sIt.opType !== 'Штраф') adjustWalletLocal(sIt.wallet, sIt.amount);
+            Object.assign(sIt, payload, { _pending: true });
+            if (sIt.wallet && sIt.opType !== 'Штраф') adjustWalletLocal(sIt.wallet, -sIt.amount);
+            if (bootData && bootData.dashboard) renderOwnerDashboard(bootData.dashboard);
+            saveCachedSnap();
+          }
+          _warmCache['getOperationsHistoryData'] = hDataRef;
+          saveWarmCacheToStorage();
+          showToast('✅ Запись обновлена');
+          enqueueOutboxTask({ id: genClientOpId('OB'), idempKey: genClientOpId('IDM'), kind: 'EDIT_SAL', label: 'Правка выплаты ' + payload.amount + ' ₽', fn: 'rpc', args: ['updateSalaryOpHistoryItem', [payload]], targetIds: [payload.id] });
+        }
+      }
+      function optimisticCalendarAction(kind, payId, calStateRef) {
+        haptic('ok');
+        var idx = (calStateRef.items || []).findIndex(function(x) { return x.id === payId; });
+        var it = (idx !== -1) ? calStateRef.items.splice(idx, 1)[0] : null;
+        if (bootData && bootData.dashboard && bootData.dashboard.alerts) {
+          bootData.dashboard.alerts = bootData.dashboard.alerts.filter(function(a) { return a.id !== payId; });
+        }
+        if (kind === 'PAY' && it) {
+          adjustWalletLocal(it.wallet, -it.amount);
+          showToast('✅ Платёж «' + it.title + '» оплачен');
+          enqueueOutboxTask({ id: genClientOpId('OB'), idempKey: genClientOpId('IDM'), kind: 'PAY_CAL', label: 'Оплата: ' + it.title + ' (' + it.amount + ' ₽)', fn: 'rpc', args: ['executeCalendarPayment', [payId]], targetIds: [payId] });
+        } else if (it) {
+          showToast('🗑️ Платёж удалён');
+          enqueueOutboxTask({ id: genClientOpId('OB'), idempKey: genClientOpId('IDM'), kind: 'DEL_CAL', label: 'Удаление платежа: ' + it.title, fn: 'rpc', args: ['deleteCalendarItem', [payId]], targetIds: [payId] });
+        }
+        if (bootData && bootData.dashboard) renderOwnerDashboard(bootData.dashboard);
+        saveCachedSnap();
+        _warmCache['getCalendarInitData'] = calStateRef;
+        saveWarmCacheToStorage();
+      }
 
       function renderCabinetCard(cab) {
         if (!cab) return;
@@ -688,7 +1017,6 @@
           renderCabinetCard(r.result);
         }).catch(function(e) { haptic('err'); showToast('❌ ' + e.message); });
       }
-
       var isDashHidden = (localStorage.getItem('MA_DASH_HIDE') === '1');
       function fmtDashMoney(val) {
         if (isDashHidden) return '•••• ₽';
@@ -711,7 +1039,7 @@
         var eyeBtn = document.getElementById('dashEyeBtn');
         if (eyeBtn) eyeBtn.textContent = isDashHidden ? '🙈 Показать' : '👁 Скрыть';
 
-        if (dash.alerts && dash.alerts.length > 0) {
+        if (dash.alerts && dash.alerts.length > 0 && !isDashVerifying) {
           var hasOver = dash.alerts.some(function(a) { return a.isOverdue; });
           alertBox.className = hasOver ? 'alert-card danger' : 'alert-card';
           alertBox.onclick = function() { openFullForm('CalendarForm'); };
@@ -846,7 +1174,7 @@
 
         document.getElementById('finActionsCard').style.display = finForms.length ? 'block' : 'none';
         if (finForms.length) document.getElementById('finBtns').innerHTML = renderTiles(finForms);
-        
+
         var skipInputReset = !!(isSilentBg && isUserTypingInForms());
         if (d.closeShift && !skipInputReset) onMaCsDateChange();
         if (d.finance && !skipInputReset) {
@@ -951,16 +1279,10 @@
         var diff = Math.round((s1 - s2) * 100) / 100;
         document.getElementById('maChanTot').textContent = s1.toLocaleString('ru-RU') + ' ₽';
         document.getElementById('maCashTot').textContent = s2.toLocaleString('ru-RU') + ' ₽';
-
         document.querySelectorAll('.rem-pill').forEach(function(btn) {
-          if (diff > 0) {
-            btn.style.display = 'inline-block';
-            btn.textContent = '+' + diff.toLocaleString('ru-RU');
-          } else {
-            btn.style.display = 'none';
-          }
+          if (diff > 0) { btn.style.display = 'inline-block'; btn.textContent = '+' + diff.toLocaleString('ru-RU'); }
+          else { btn.style.display = 'none'; }
         });
-
         var b = document.getElementById('csBadge'), sbBtn = document.getElementById('maCsBtn');
         var statusTxt = (diff === 0) ? '✅ Касса сошлась' : (diff > 0 ? ('⚠️ Остаток: ' + diff.toLocaleString('ru-RU') + ' ₽') : ('⚠️ Перебор: +' + Math.abs(diff).toLocaleString('ru-RU') + ' ₽'));
         b.innerHTML = '<span>Выручка: ' + s1.toLocaleString('ru-RU') + ' ₽</span><span>' + statusTxt + '</span>';
@@ -973,17 +1295,51 @@
       function submitMaCloseShift() {
         var btn = document.getElementById('maCsBtn');
         if (btn.disabled) return;
-        btn.disabled = true; btn.textContent = '⏳ Закрытие смены...';
-        var ch = {}, cs = {}, wk = {};
-        document.querySelectorAll('.ma-ch').forEach(function(i) { ch[i.getAttribute('data-k')] = parseFloat(i.value) || 0; });
+        var ch = {}, cs = {}, wk = {}, newSum = 0;
+        document.querySelectorAll('.ma-ch').forEach(function(i) { var v = parseFloat(i.value) || 0; ch[i.getAttribute('data-k')] = v; newSum += v; });
         document.querySelectorAll('.ma-cs').forEach(function(i) { cs[i.getAttribute('data-k')] = parseFloat(i.value) || 0; });
         document.querySelectorAll('#maStaffBox .pill').forEach(function(p) { wk[p.getAttribute('data-k')] = p.classList.contains('on'); });
-        callMa('submitCloseShift', [{ date: getRuDate('maCsDate'), shift: document.getElementById('maCsShift').value, channels: ch, cashes: cs, worked: wk, comment: document.getElementById('maCsComment').value.trim(), sendTg: document.getElementById('maCsTg').checked }], 0, true)
-          .then(function(r) { haptic('ok'); showToast(r.result); loadBootstrap(false, 0); })
-          .catch(function(e) { haptic('err'); showToast('❌ ' + e.message); })
-          .finally(function() { recalcMaCs(); });
+        var dateStr = getRuDate('maCsDate'), shiftVal = document.getElementById('maCsShift').value;
+        var cmt = document.getElementById('maCsComment').value.trim(), sendTg = document.getElementById('maCsTg').checked;
+
+        var p = dateStr.split('.'), dNum = parseInt(p[0], 10), mNum = parseInt(p[1], 10), yNum = parseInt(p[2], 10);
+        var mKey = (p[1] || '') + '.' + (p[2] || ''), oldShiftSum = 0;
+        if (bootData && bootData.closeShift && bootData.closeShift.monthsPack && bootData.closeShift.monthsPack[mKey]) {
+          var dObj = bootData.closeShift.monthsPack[mKey].days[dNum];
+          if (dObj && dObj.shifts) {
+            var effSh = dObj.is247 ? shiftVal : 'День';
+            if (dObj.shifts[effSh]) {
+              var exCh = dObj.shifts[effSh].existingChannels || {};
+              for (var k in exCh) oldShiftSum += (parseFloat(exCh[k]) || 0);
+              dObj.shifts[effSh].existingChannels = Object.assign({}, ch);
+              dObj.shifts[effSh].existingCashes = Object.assign({}, cs);
+              var sg = dObj.shifts[effSh].staffGroups || {};
+              for (var rl in sg) sg[rl].forEach(function(emp) { if (wk.hasOwnProperty(rl + '|' + emp.name)) emp.worked = wk[rl + '|' + emp.name]; });
+            }
+          }
+        }
+        var deltaRev = Math.round((newSum - oldShiftSum) * 100) / 100;
+        var now = new Date();
+        if (bootData && bootData.dashboard && (mNum - 1) === now.getMonth() && yNum === now.getFullYear()) {
+          bootData.dashboard.monthRev = Math.round((bootData.dashboard.monthRev + deltaRev) * 100) / 100;
+          bootData.dashboard.lastShiftRev = newSum;
+          bootData.dashboard.lastShiftDate = dateStr;
+          var shortDt = ('0' + dNum).slice(-2) + '.' + ('0' + mNum).slice(-2);
+          (bootData.dashboard.chart14 || []).forEach(function(bar) {
+            if (bar.date === shortDt) bar.rev = Math.max(0, Math.round((bar.rev + deltaRev) * 100) / 100);
+          });
+          renderOwnerDashboard(bootData.dashboard);
+        }
+        saveCachedSnap();
+        haptic('ok');
+        showToast('✅ Смена за ' + dateStr + ' закрыта (' + newSum.toLocaleString('ru-RU') + ' ₽)');
+        enqueueOutboxTask({
+          id: genClientOpId('OB'), idempKey: genClientOpId('IDM'), kind: 'CLOSE_SHIFT',
+          label: 'Закрытие смены ' + dateStr + ' (' + newSum.toLocaleString('ru-RU') + ' ₽)',
+          fn: 'submitCloseShift', args: [{ date: dateStr, shift: shiftVal, channels: ch, cashes: cs, worked: wk, comment: cmt, sendTg: sendTg }], targetIds: []
+        });
       }
-      
+
       function renderMyNotifCard(pref) {
         var card = document.getElementById('myNotifCard');
         if (!card) return;
@@ -1025,7 +1381,6 @@
         b.style.display = open ? 'none' : 'block';
         if (arr) arr.textContent = open ? '▾' : '▴';
       }
-
       var curMaFinMode = 'Расход';
       function updateMaFinShiftVis() {
         if (!bootData || !bootData.finance) return;
@@ -1106,35 +1461,62 @@
       function isoStrToRu(v) { return !v ? '' : (v.indexOf('-') !== -1 ? v.split('-').reverse().join('.') : v); }
       function submitMaFinance() {
         var wf = document.getElementById('maFinWallet').value, wt = document.getElementById('maFinWalletTo').value;
-        var d = getRuDate('maFinDate');
-        var items = [];
-        if (curMaFinMode === 'Перевод') {
+        var d = getRuDate('maFinDate'), shVal = document.getElementById('maFinShift').value;
+        var modeNow = curMaFinMode, items = [], totAmt = 0, clientIds = [];
+        if (modeNow === 'Перевод') {
           var tAmt = parseFloat(document.getElementById('maTrfAmt').value) || 0;
           if (tAmt <= 0 || wf === wt) { haptic('err'); showToast('Укажите сумму > 0 и два разных кошелька!'); return; }
-          items.push({ article: 'Внутренний перевод', subcat: '', amount: tAmt, pFrom: d, pTo: d, comment: document.getElementById('maTrfCmt').value.trim() });
+          var cIdT = genClientOpId('FIN');
+          clientIds.push(cIdT);
+          items.push({ clientOpId: cIdT, article: 'Внутренний перевод', subcat: '', amount: tAmt, pFrom: d, pTo: d, comment: document.getElementById('maTrfCmt').value.trim() });
+          totAmt = tAmt;
         } else {
           document.querySelectorAll('#maFinItemsBox .fin-item').forEach(function(card) {
             var amt = parseFloat(card.querySelector('.ma-f-amt').value) || 0;
             if (amt > 0) {
+              var cId = genClientOpId('FIN');
+              clientIds.push(cId);
               var pf = card.querySelector('.ma-f-pfrom') ? isoStrToRu(card.querySelector('.ma-f-pfrom').value) : d;
               var pt = card.querySelector('.ma-f-pto') ? isoStrToRu(card.querySelector('.ma-f-pto').value) : d;
-              items.push({ article: card.querySelector('.ma-f-art').value, subcat: card.querySelector('.ma-f-sub').value.trim(), amount: amt, pFrom: pf, pTo: pt, comment: card.querySelector('.ma-f-cmt').value.trim() });
+              items.push({ clientOpId: cId, article: card.querySelector('.ma-f-art').value, subcat: card.querySelector('.ma-f-sub').value.trim(), amount: amt, pFrom: pf, pTo: pt, comment: card.querySelector('.ma-f-cmt').value.trim() });
+              totAmt += amt;
             }
           });
           if (!items.length) { haptic('err'); showToast('Заполните сумму хотя бы в одной позиции!'); return; }
         }
-        var btn = document.getElementById('maFinBtn');
-        btn.disabled = true; btn.textContent = '⏳ Сохранение...';
-        callMa('saveFinanceOperations', [{ mode: curMaFinMode, payDate: d, shift: document.getElementById('maFinShift').value, walletFrom: wf, walletTo: wt, items: items }], 0, true)
-          .then(function(r) {
-            haptic('ok'); showToast(r.result);
-            document.getElementById('maTrfAmt').value = '';
-            document.getElementById('maTrfCmt').value = '';
-            document.getElementById('maFinItemsBox').innerHTML = '';
-            addMaFinRow();
-            loadBootstrap(false, 0);
-          }).catch(function(e) { haptic('err'); showToast('❌ ' + e.message); })
-          .finally(function() { btn.disabled = false; recalcMaFinBtn(); });
+        if (modeNow === 'Расход') adjustWalletLocal(wf, -totAmt);
+        else if (modeNow === 'Прочий приход') adjustWalletLocal(wt, totAmt);
+        else if (modeNow === 'Перевод') { adjustWalletLocal(wf, -totAmt); adjustWalletLocal(wt, totAmt); }
+        if (bootData && bootData.dashboard) renderOwnerDashboard(bootData.dashboard);
+        saveCachedSnap();
+
+        var hCache = _warmCache['getOperationsHistoryData'];
+        if (hCache && Array.isArray(hCache.finList)) {
+          var isShVis = (document.getElementById('maFinShiftWrap').style.display !== 'none');
+          items.slice().reverse().forEach(function(it) {
+            hCache.finList.unshift({
+              id: it.clientOpId, payDate: d, mode: modeNow,
+              walletFrom: (modeNow === 'Прочий приход') ? '' : wf,
+              walletTo: (modeNow === 'Расход') ? '' : wt,
+              article: it.article, subcat: it.subcat, amount: it.amount,
+              pFrom: it.pFrom, pTo: it.pTo, shift: (isShVis && modeNow === 'Расход') ? shVal : '',
+              comment: it.comment, _pending: true
+            });
+          });
+          saveWarmCacheToStorage();
+        }
+        document.getElementById('maTrfAmt').value = '';
+        document.getElementById('maTrfCmt').value = '';
+        document.getElementById('maFinItemsBox').innerHTML = '';
+        addMaFinRow();
+        recalcMaFinBtn();
+        haptic('ok');
+        showToast('✅ ' + modeNow + ' записан (' + totAmt.toLocaleString('ru-RU') + ' ₽)');
+        enqueueOutboxTask({
+          id: genClientOpId('OB'), idempKey: genClientOpId('IDM'), kind: 'SAVE_FIN',
+          label: modeNow + ' ' + totAmt.toLocaleString('ru-RU') + ' ₽',
+          fn: 'saveFinanceOperations', args: [{ mode: modeNow, payDate: d, shift: shVal, walletFrom: wf, walletTo: wt, items: items }], targetIds: clientIds
+        });
       }
       function renderSubAc(inp) {
         if (!inp) return;
@@ -1176,17 +1558,36 @@
       function submitMaOp() {
         var amt = parseFloat(document.getElementById('maOpAmt').value) || 0;
         if (amt <= 0) { haptic('err'); showToast('Укажите сумму > 0'); return; }
-        var sel = document.getElementById('maOpEmp'), btn = document.getElementById('maOpBtn'), oldTxt = btn.textContent;
-        btn.disabled = true; btn.textContent = '⏳ Проведение...';
-        callMa('saveOperationSubmit', [{ date: getRuDate('maOpDate'), period: document.getElementById('maOpPeriod').value, targetKey: sel.value, displayName: sel.options[sel.selectedIndex].text.split(' (')[0], opType: document.getElementById('maOpType').value, amount: amt, wallet: document.getElementById('maOpWal').value, comment: document.getElementById('maOpCmt').value.trim() }], 0, true)
-          .then(function(r) {
-            haptic('ok'); showToast(r.result);
-            document.getElementById('maOpAmt').value = '';
-            document.getElementById('maOpCmt').value = '';
-            loadBootstrap(false, 0);
-          }).catch(function(e) { haptic('err'); showToast('❌ ' + e.message); })
-          .finally(function() { btn.disabled = false; btn.textContent = oldTxt; });
-      }      
+        var sel = document.getElementById('maOpEmp'), opType = document.getElementById('maOpType').value;
+        var wal = document.getElementById('maOpWal').value, dStr = getRuDate('maOpDate');
+        var per = document.getElementById('maOpPeriod').value, cmt = document.getElementById('maOpCmt').value.trim();
+        var dispName = sel.options[sel.selectedIndex].text.split(' (')[0];
+        var cOpId = genClientOpId('OP');
+
+        if (opType !== 'Штраф' && wal) {
+          adjustWalletLocal(wal, -amt);
+          if (bootData && bootData.dashboard) renderOwnerDashboard(bootData.dashboard);
+          saveCachedSnap();
+        }
+        var hCache = _warmCache['getOperationsHistoryData'];
+        if (hCache && Array.isArray(hCache.salList)) {
+          hCache.salList.unshift({
+            id: cOpId, date: dStr, period: per, targetKey: sel.value,
+            displayName: dispName, opType: opType, amount: amt, comment: cmt,
+            wallet: (opType === 'Штраф') ? '' : wal, _pending: true
+          });
+          saveWarmCacheToStorage();
+        }
+        document.getElementById('maOpAmt').value = '';
+        document.getElementById('maOpCmt').value = '';
+        haptic('ok');
+        showToast('✅ ' + opType + ' (' + dispName + ' • ' + amt.toLocaleString('ru-RU') + ' ₽) записан');
+        enqueueOutboxTask({
+          id: genClientOpId('OB'), idempKey: genClientOpId('IDM'), kind: 'SAVE_SAL',
+          label: opType + ' ' + dispName + ' (' + amt.toLocaleString('ru-RU') + ' ₽)',
+          fn: 'saveOperationSubmit', args: [{ clientOpId: cOpId, date: dStr, period: per, targetKey: sel.value, displayName: dispName, opType: opType, amount: amt, wallet: wal, comment: cmt }], targetIds: [cOpId]
+        });
+      }
       var MA_PERM_LIST = [
         ['my_cabinet', '📅 Мой кабинет'], ['close_shift', '✅ Закрыть смену'],
         ['finance_exp', '💸 Расход / ДДС'], ['replacement', '🤝 Разовые замены'],
@@ -1517,7 +1918,7 @@
           fr.classList.remove('ready');
           fr.srcdoc = '';
         }, instantReset ? 20 : 290);
-        loadBootstrap(false, 0);
+        loadBootstrap(false, cachedSnap ? cachedSnap.rev : 0);
       }
       function fillSel(id, arr) { var s = document.getElementById(id); s.innerHTML = ''; arr.forEach(function(v) { s.add(new Option(v, v)); }); }
       function showToast(m) { var t = document.getElementById('toast'); t.textContent = m; t.style.display = 'block'; setTimeout(function() { t.style.display = 'none'; }, 3200); }
