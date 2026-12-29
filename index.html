@@ -565,7 +565,7 @@
         ['maCsDate', 'maFinDate', 'maOpDate'].forEach(function(id) { var el = document.getElementById(id); if (el) el.value = todayIso; });
         syncMaOpPeriod(false);
         try { cachedSnap = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) {}
-        var hasValidSnap = !!(cachedSnap && cachedSnap.data && cachedSnap.day === todayTag());
+        var hasValidSnap = !!(cachedSnap && cachedSnap.data && cachedSnap.day === getTodayTag());
         if (hasValidSnap) {
           try {
             var sw = JSON.parse(localStorage.getItem(WRM_KEY) || 'null');
