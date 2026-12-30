@@ -692,6 +692,7 @@
             scheduleWarmupForms(cachedSnap.rev);
             return;
           }
+          _cabCache = {};
           res.result.appVersion = res.appVersion;
           var isSilentBg = (!!bootData && !showSpinner);
           cachedSnap = { ver: res.appVersion, rev: res.rev, day: getTodayTag(), data: res.result };
@@ -1010,9 +1011,12 @@
           removeRecentByIds([payload.id]);
           var sIdx = (hDataRef.salList || []).findIndex(function(x) { return x.id === payload.id; });
           var sRem = (sIdx !== -1) ? hDataRef.salList.splice(sIdx, 1)[0] : null;
-          if (sRem && sRem.wallet && sRem.opType !== 'Штраф') {
-            adjustWalletLocal(sRem.wallet, sRem.amount);
-            if (bootData && bootData.dashboard) renderOwnerDashboard(bootData.dashboard);
+          if (sRem) {
+            if (sRem.wallet && sRem.opType !== 'Штраф') {
+              adjustWalletLocal(sRem.wallet, sRem.amount);
+              if (bootData && bootData.dashboard) renderOwnerDashboard(bootData.dashboard);
+            }
+            adjustCabinetOpLocal('DEL', sRem, null);
             saveCachedSnap();
           }
           _warmCache['getOperationsHistoryData'] = hDataRef;
@@ -1022,10 +1026,12 @@
         } else if (kind === 'EDIT_SAL') {
           var sIt = (hDataRef.salList || []).filter(function(x) { return x.id === payload.id; })[0];
           if (sIt) {
+            var oldCopy = Object.assign({}, sIt);
             if (sIt.wallet && sIt.opType !== 'Штраф') adjustWalletLocal(sIt.wallet, sIt.amount);
             Object.assign(sIt, payload, { _pending: true });
             if (sIt.wallet && sIt.opType !== 'Штраф') adjustWalletLocal(sIt.wallet, -sIt.amount);
             if (bootData && bootData.dashboard) renderOwnerDashboard(bootData.dashboard);
+            adjustCabinetOpLocal('EDIT', oldCopy, sIt);
             saveCachedSnap();
           }
           _warmCache['getOperationsHistoryData'] = hDataRef;
@@ -1115,6 +1121,114 @@
       }
 
       var _cabCache = {}, _cabLoading = false;
+      function recalcCabCounters(cab) {
+        var dCnt = 0, nCnt = 0;
+        (cab.shifts || []).forEach(function(s) {
+          if (s.mark === 'Сутки') { dCnt++; nCnt++; }
+          else if (s.mark === 'Ночь') nCnt++;
+          else if (s.mark === 'День' || s.mark === 'Смена') dCnt++;
+        });
+        cab.dayShifts = dCnt;
+        cab.nightShifts = nCnt;
+        var adv = 0, bon = 0, pen = 0;
+        (cab.ops || []).forEach(function(op) {
+          if (op.type === 'Аванс' || op.type === 'Выплата ЗП') adv += (parseFloat(op.amount) || 0);
+          else if (op.type === 'Премия') bon += (parseFloat(op.amount) || 0);
+          else if (op.type === 'Штраф') pen += (parseFloat(op.amount) || 0);
+        });
+        cab.advancePaid = Math.round(adv * 100) / 100;
+        cab.bonus = Math.round(bon * 100) / 100;
+        cab.penalty = Math.round(pen * 100) / 100;
+      }
+      function adjustCabinetShiftLocal(dateStr, shiftVal, workedMap) {
+        if (!bootData || !bootData.cabinet || !bootData.cabinet.empName) return;
+        var p = (dateStr || '').split('.');
+        if (p.length !== 3) return;
+        var dNum = parseInt(p[0], 10), mKey = p[1] + '.' + p[2];
+        var myName = bootData.cabinet.empName.trim().toLowerCase();
+        var foundKey = null;
+        for (var k in workedMap) {
+          var empPart = (k.split('|')[1] || '').trim().toLowerCase();
+          if (empPart === myName) { foundKey = k; break; }
+        }
+        if (!foundKey) return;
+        var shouldWork = !!workedMap[foundKey];
+        var mPack = (bootData.closeShift && bootData.closeShift.monthsPack) ? bootData.closeShift.monthsPack[mKey] : null;
+        var is247 = !!(mPack && mPack.days && mPack.days[dNum] && mPack.days[dNum].is247);
+        var shTag = is247 ? (shiftVal === 'Ночь' ? 'Ночь' : 'День') : '';
+
+        var applyToCab = function(cab) {
+          if (!cab || cab.period !== mKey) return;
+          cab.shifts = cab.shifts || [];
+          var idx = cab.shifts.findIndex(function(s) { return s.day === dNum; });
+          var curMark = (idx !== -1) ? cab.shifts[idx].mark : '';
+          var nextMark = curMark;
+          if (!is247) {
+            if (shouldWork) nextMark = 'Смена';
+            else if (curMark === 'Смена' || curMark === 'День' || curMark === 'Ночь') nextMark = 'Выходной';
+          } else {
+            if (shouldWork) {
+              if (shTag === 'День') nextMark = (curMark === 'Ночь' || curMark === 'Сутки') ? 'Сутки' : 'День';
+              else nextMark = (curMark === 'День' || curMark === 'Сутки') ? 'Сутки' : 'Ночь';
+            } else {
+              if (shTag === 'День') nextMark = (curMark === 'Сутки') ? 'Ночь' : (curMark === 'День' ? 'Выходной' : curMark);
+              else nextMark = (curMark === 'Сутки') ? 'День' : (curMark === 'Ночь' ? 'Выходной' : curMark);
+            }
+          }
+          if (nextMark) {
+            if (idx !== -1) cab.shifts[idx].mark = nextMark;
+            else cab.shifts.push({ day: dNum, mark: nextMark });
+          }
+          recalcCabCounters(cab);
+        };
+        applyToCab(bootData.cabinet);
+        if (_cabCache[mKey] && _cabCache[mKey] !== bootData.cabinet) applyToCab(_cabCache[mKey]);
+        if (bootData.cabinet.period === mKey) renderCabinetCard(bootData.cabinet);
+      }
+      function adjustCabinetOpLocal(action, oldOp, newOp) {
+        if (!bootData || !bootData.cabinet || !bootData.cabinet.empName) return;
+        var myName = bootData.cabinet.empName.trim().toLowerCase();
+        var matchesMe = function(op) { return op && (op.displayName || '').trim().toLowerCase() === myName; };
+        var touchMonth = function(mKey, mutFn) {
+          if (!mKey) return;
+          if (bootData.cabinet.period === mKey) mutFn(bootData.cabinet);
+          if (_cabCache[mKey] && _cabCache[mKey] !== bootData.cabinet) mutFn(_cabCache[mKey]);
+        };
+        if (action === 'ADD' && matchesMe(newOp)) {
+          var perA = newOp.period || (newOp.date || '').slice(-7);
+          touchMonth(perA, function(cab) {
+            cab.ops = cab.ops || [];
+            cab.ops.push({ date: newOp.date, type: newOp.opType, amount: newOp.amount, comment: newOp.comment || '' });
+            recalcCabCounters(cab);
+          });
+        } else if (action === 'DEL' && matchesMe(oldOp)) {
+          var perD = oldOp.period || (oldOp.date || '').slice(-7);
+          touchMonth(perD, function(cab) {
+            var idx = (cab.ops || []).findIndex(function(x) { return x.date === oldOp.date && x.type === oldOp.opType && Math.abs(x.amount - oldOp.amount) < 0.01; });
+            if (idx !== -1) cab.ops.splice(idx, 1);
+            recalcCabCounters(cab);
+          });
+        } else if (action === 'EDIT') {
+          if (matchesMe(oldOp)) {
+            var perO = oldOp.period || (oldOp.date || '').slice(-7);
+            touchMonth(perO, function(cab) {
+              var idx = (cab.ops || []).findIndex(function(x) { return x.date === oldOp.date && x.type === oldOp.opType && Math.abs(x.amount - oldOp.amount) < 0.01; });
+              if (idx !== -1) cab.ops.splice(idx, 1);
+              recalcCabCounters(cab);
+            });
+          }
+          if (matchesMe(newOp)) {
+            var perN = newOp.period || (newOp.date || '').slice(-7);
+            touchMonth(perN, function(cab) {
+              cab.ops = cab.ops || [];
+              cab.ops.push({ date: newOp.date, type: newOp.opType, amount: newOp.amount, comment: newOp.comment || '' });
+              recalcCabCounters(cab);
+            });
+          }
+        }
+        renderCabinetCard(bootData.cabinet);
+        saveCachedSnap();
+      }
       function renderCabinetCard(cab) {
         if (!cab) return;
         if (cab.period) _cabCache[cab.period] = cab;
@@ -1576,6 +1690,7 @@
           });
           renderOwnerDashboard(dash);
         }
+        adjustCabinetShiftLocal(dateStr, shiftVal, wk);
         saveCachedSnap();
         _csWasClosed = true;
         _csSavedSum = Math.round(newSum * 100) / 100;
@@ -1846,6 +1961,7 @@
           });
           saveWarmCacheToStorage();
         }
+        adjustCabinetOpLocal('ADD', null, { date: dStr, period: per, displayName: dispName, opType: opType, amount: amt, comment: cmt });
         _recentOpSession.unshift({ id: cOpId, title: opType + ': ' + dispName, amount: amt });
         renderRecentFeeds();
         document.getElementById('maOpAmt').value = '';
