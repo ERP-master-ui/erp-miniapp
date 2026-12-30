@@ -161,6 +161,13 @@
       .outbox-err-btns button { flex: 1; border: none; border-radius: 9px; padding: 7px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
       .ob-btn-retry { background: #fff; color: #dc2626; }
       .ob-btn-cancel { background: rgba(0,0,0,0.22); color: #fff; }
+      .ok-banner { background: rgba(22,163,74,0.12); border: 1px solid rgba(22,163,74,0.34); color: #15803d; border-radius: 12px; padding: 9px 12px; margin-top: 10px; font-size: 12.5px; font-weight: 700; display: none; align-items: center; justify-content: space-between; gap: 8px; }
+      body.dark .ok-banner { color: #4ade80; }
+      .ok-banner-sum { white-space: nowrap; font-weight: 800; background: rgba(22,163,74,0.16); padding: 2px 8px; border-radius: 7px; font-variant-numeric: tabular-nums; }
+      .recent-feed { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 12px; color: var(--hint); display: none; }
+      .recent-feed-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 11px; padding: 8px 11px; margin-top: 6px; color: var(--text); font-weight: 600; }
+      .rf-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .rf-amt { white-space: nowrap; flex-shrink: 0; font-weight: 800; color: var(--btn); font-variant-numeric: tabular-nums; }
     </style>
   </head>
   <body>
@@ -255,13 +262,13 @@
       <div id="tabShift" class="tab-view" style="display:none;">
         <div id="csBadge" class="cs-bar"></div>
         <div id="maCsNoMonthWarn" class="alert-card danger" style="display:none;"></div>
-        <div id="maCsStatusInfo" class="ok-banner"></div>
         <div class="card">
           <div class="sec-title"><span>✅ Закрытие смены</span></div>
           <div class="grid-2 form-grid">
             <div><label>Дата смены</label><input type="date" id="maCsDate" onchange="onMaCsDateChange()"></div>
             <div id="maCsShiftBox" style="display:none;"><label>Смена</label><select id="maCsShift" onchange="renderCsFields()"><option value="День">☀️ День</option><option value="Ночь">🌙 Ночь</option></select></div>
           </div>
+          <div id="maCsStatusInfo" class="ok-banner"></div>
           <div class="cs-sec">
             <div class="sec-title"><span>1. Каналы оплаты</span><span id="maChanTot" style="color:var(--text);">0 ₽</span></div>
             <div id="maChanBox" class="grid-2"></div>
@@ -568,7 +575,7 @@
         ['maCsDate', 'maFinDate', 'maOpDate'].forEach(function(id) { var el = document.getElementById(id); if (el) el.value = todayIso; });
         syncMaOpPeriod(false);
         try { cachedSnap = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) {}
-        var hasValidSnap = !!(cachedSnap && cachedSnap.data && cachedSnap.day === getTodayTag());
+        var hasValidSnap = !!(cachedSnap && cachedSnap.data);
         if (hasValidSnap) {
           try {
             var sw = JSON.parse(localStorage.getItem(WRM_KEY) || 'null');
@@ -746,7 +753,9 @@
         if (has('employee')) pages.push('Form');
         if (has('rates')) pages.push('RoleRatesForm');
         if (has('replacement')) pages.push('ReplacementForm');
+        if (has('create_month')) pages.push('MonthPicker_CREATE');
         if (has('calc_salary')) pages.push('MonthPicker_CALC');
+        if (has('batch_pay')) pages.push('BatchAdvanceForm');
         if (has('reports_fin')) pages.push('FinReportPicker');
         if (has('directories')) pages.push('DirectoriesForm');
         var missing = pages.filter(function(pk) {
@@ -893,16 +902,16 @@
         var fBox = document.getElementById('maFinRecentFeed');
         if (fBox) {
           if (_recentFinSession.length > 0) {
-            fBox.innerHTML = '<div style="margin-bottom:4px;font-weight:700;">Только что добавлено:</div>' +
-              _recentFinSession.slice(0, 4).map(function(x) { return '<div class="recent-feed-item"><span>• ' + x.title + '</span><span>' + x.amount.toLocaleString('ru-RU') + ' ₽</span></div>'; }).join('');
+            fBox.innerHTML = '<div style="margin-bottom:2px;font-weight:700;">Только что добавлено:</div>' +
+              _recentFinSession.slice(0, 4).map(function(x) { return '<div class="recent-feed-item"><span class="rf-title">' + x.title + '</span><span class="rf-amt">' + x.amount.toLocaleString('ru-RU') + ' ₽</span></div>'; }).join('');
             fBox.style.display = 'block';
           } else { fBox.style.display = 'none'; }
         }
         var oBox = document.getElementById('maOpRecentFeed');
         if (oBox) {
           if (_recentOpSession.length > 0) {
-            oBox.innerHTML = '<div style="margin-bottom:4px;font-weight:700;">Только что проведено:</div>' +
-              _recentOpSession.slice(0, 4).map(function(x) { return '<div class="recent-feed-item"><span>• ' + x.title + '</span><span>' + x.amount.toLocaleString('ru-RU') + ' ₽</span></div>'; }).join('');
+            oBox.innerHTML = '<div style="margin-bottom:2px;font-weight:700;">Только что проведено:</div>' +
+              _recentOpSession.slice(0, 4).map(function(x) { return '<div class="recent-feed-item"><span class="rf-title">' + x.title + '</span><span class="rf-amt">' + x.amount.toLocaleString('ru-RU') + ' ₽</span></div>'; }).join('');
             oBox.style.display = 'block';
           } else { oBox.style.display = 'none'; }
         }
@@ -997,6 +1006,44 @@
           enqueueOutboxTask({ id: genClientOpId('OB'), idempKey: genClientOpId('IDM'), kind: 'EDIT_SAL', label: 'Правка выплаты ' + payload.amount + ' ₽', fn: 'rpc', args: ['updateSalaryOpHistoryItem', [payload]], targetIds: [payload.id] });
         }
       }
+      function shiftRuDateMonths(dStr, monthsToAdd) {
+        var p = (dStr || '').split('.');
+        if (p.length !== 3) return dStr;
+        var dt = new Date(parseInt(p[2], 10), parseInt(p[1], 10) - 1 + monthsToAdd, parseInt(p[0], 10));
+        return ('0' + dt.getDate()).slice(-2) + '.' + ('0' + (dt.getMonth() + 1)).slice(-2) + '.' + dt.getFullYear();
+      }
+      function parseRuTs(dStr) {
+        var p = (dStr || '').split('.');
+        if (p.length !== 3) return Date.now();
+        return new Date(parseInt(p[2], 10), parseInt(p[1], 10) - 1, parseInt(p[0], 10)).getTime();
+      }
+      function optimisticCalendarAdd(payload, calStateRef) {
+        haptic('ok');
+        var newId = genClientOpId('PAY');
+        var today = new Date(); today.setHours(0, 0, 0, 0);
+        var dueTs = parseRuTs(payload.due);
+        var isOver = dueTs < today.getTime();
+        var isSoon = dueTs <= (today.getTime() + 3 * 86400000);
+        var newItem = {
+          id: newId, due: payload.due, dueTs: dueTs, title: payload.title,
+          wallet: payload.wallet, article: payload.article, amount: payload.amount,
+          freq: payload.freq, isOverdue: isOver, isSoon: isSoon
+        };
+        calStateRef.items = calStateRef.items || [];
+        calStateRef.items.push(newItem);
+        calStateRef.items.sort(function(a, b) { return a.dueTs - b.dueTs; });
+        if ((isOver || isSoon) && bootData && bootData.dashboard) {
+          bootData.dashboard.alerts = bootData.dashboard.alerts || [];
+          bootData.dashboard.alerts.push({ id: newId, title: payload.title, due: payload.due, amount: payload.amount, isOverdue: isOver });
+          renderOwnerDashboard(bootData.dashboard);
+          saveCachedSnap();
+        }
+        _warmCache['getCalendarInitData'] = calStateRef;
+        saveWarmCacheToStorage();
+        showToast('✅ Платёж «' + payload.title + '» добавлен');
+        var serverPayload = Object.assign({ clientPayId: newId }, payload);
+        enqueueOutboxTask({ id: genClientOpId('OB'), idempKey: genClientOpId('IDM'), kind: 'ADD_CAL', label: 'Новый платёж: ' + payload.title + ' (' + payload.amount + ' ₽)', fn: 'rpc', args: ['addCalendarItem', [serverPayload]], targetIds: [newId] });
+      }
       function optimisticCalendarAction(kind, payId, calStateRef) {
         haptic('ok');
         var idx = (calStateRef.items || []).findIndex(function(x) { return x.id === payId; });
@@ -1006,8 +1053,29 @@
         }
         if (kind === 'PAY' && it) {
           adjustWalletLocal(it.wallet, -it.amount);
-          showToast('✅ Платёж «' + it.title + '» оплачен');
-          enqueueOutboxTask({ id: genClientOpId('OB'), idempKey: genClientOpId('IDM'), kind: 'PAY_CAL', label: 'Оплата: ' + it.title + ' (' + it.amount + ' ₽)', fn: 'rpc', args: ['executeCalendarPayment', [payId]], targetIds: [payId] });
+          var nextPayId = '';
+          if (it.freq === 'Ежемесячно' || it.freq === 'Раз в год') {
+            var mShift = (it.freq === 'Ежемесячно') ? 1 : 12;
+            var nextDue = shiftRuDateMonths(it.due, mShift);
+            var nextTs = parseRuTs(nextDue);
+            var today = new Date(); today.setHours(0, 0, 0, 0);
+            nextPayId = genClientOpId('PAY');
+            var nextObj = {
+              id: nextPayId, due: nextDue, dueTs: nextTs, title: it.title,
+              wallet: it.wallet, article: it.article, amount: it.amount, freq: it.freq,
+              isOverdue: nextTs < today.getTime(), isSoon: nextTs <= (today.getTime() + 3 * 86400000)
+            };
+            calStateRef.items.push(nextObj);
+            calStateRef.items.sort(function(a, b) { return a.dueTs - b.dueTs; });
+            if ((nextObj.isOverdue || nextObj.isSoon) && bootData && bootData.dashboard) {
+              bootData.dashboard.alerts = bootData.dashboard.alerts || [];
+              bootData.dashboard.alerts.push({ id: nextPayId, title: it.title, due: nextDue, amount: it.amount, isOverdue: nextObj.isOverdue });
+            }
+            showToast('✅ Оплачено • Следующий: ' + nextDue);
+          } else {
+            showToast('✅ Платёж «' + it.title + '» оплачен');
+          }
+          enqueueOutboxTask({ id: genClientOpId('OB'), idempKey: genClientOpId('IDM'), kind: 'PAY_CAL', label: 'Оплата: ' + it.title + ' (' + it.amount + ' ₽)', fn: 'rpc', args: ['executeCalendarPayment', [payId, nextPayId]], targetIds: nextPayId ? [payId, nextPayId] : [payId] });
         } else if (it) {
           showToast('🗑️ Платёж удалён');
           enqueueOutboxTask({ id: genClientOpId('OB'), idempKey: genClientOpId('IDM'), kind: 'DEL_CAL', label: 'Удаление платежа: ' + it.title, fn: 'rpc', args: ['deleteCalendarItem', [payId]], targetIds: [payId] });
@@ -1340,8 +1408,8 @@
 
         if (stBox) {
           if (_csWasClosed && !noMonth) {
-            stBox.textContent = '✅ Смена за ' + getRuDate('maCsDate') + ' уже закрыта (выручка ' + _csSavedSum.toLocaleString('ru-RU') + ' ₽)';
-            stBox.style.display = 'block';
+            stBox.innerHTML = '<span>✅ Смена за ' + getRuDate('maCsDate') + ' закрыта</span><span class="ok-banner-sum">' + _csSavedSum.toLocaleString('ru-RU') + ' ₽</span>';
+            stBox.style.display = 'flex';
           } else {
             stBox.style.display = 'none';
           }
@@ -1454,21 +1522,36 @@
         document.getElementById('myNotifSub').textContent = pref.enabled ? ('Ежедневно в ' + ('0' + (pref.hour || 10)).slice(-2) + ':00 (если есть платежи)') : 'Уведомления отключены';
         card.style.display = 'flex';
       }
+      var _notifSaveTimer = null, _notifBackup = null;
       function toggleMyNotifPref() {
         if (!bootData || !bootData.notifPref) return;
+        if (!_notifBackup) _notifBackup = Object.assign({}, bootData.notifPref);
         bootData.notifPref.enabled = !bootData.notifPref.enabled;
         renderMyNotifCard(bootData.notifPref);
         saveMyNotifPref();
       }
       function saveMyNotifPref() {
         if (!bootData || !bootData.notifPref) return;
+        if (!_notifBackup) _notifBackup = Object.assign({}, bootData.notifPref);
         haptic('light');
         var hr = parseInt(document.getElementById('myNotifHour').value, 10) || 10;
         bootData.notifPref.hour = hr;
         renderMyNotifCard(bootData.notifPref);
-        callMa('saveMyNotifSettings', [{ enabled: bootData.notifPref.enabled, hour: hr }], 0, false).then(function(r) {
-          haptic('ok'); showToast(r.result);
-        }).catch(function(e) { haptic('err'); showToast('❌ ' + e.message); });
+        saveCachedSnap();
+        var en = !!bootData.notifPref.enabled;
+        showToast(en ? ('🔔 Напоминания: ' + ('0' + hr).slice(-2) + ':00') : '🔕 Напоминания выключены');
+        if (_notifSaveTimer) clearTimeout(_notifSaveTimer);
+        _notifSaveTimer = setTimeout(function() {
+          var snapBackup = Object.assign({}, _notifBackup);
+          _notifBackup = null;
+          callMa('saveMyNotifSettings', [{ enabled: en, hour: hr }], 0, false).catch(function(e) {
+            bootData.notifPref = snapBackup;
+            renderMyNotifCard(bootData.notifPref);
+            saveCachedSnap();
+            haptic('err');
+            showToast('❌ ' + e.message);
+          });
+        }, 500);
       }
       function toggleBotAcc(id) {
         haptic('light');
