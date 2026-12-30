@@ -69,8 +69,10 @@
       .btn-icon { width: 38px; height: 38px; min-height: 38px; padding: 0; border-radius: 12px; flex-shrink: 0; }
       .spin-ico { animation: spin 0.8s linear infinite; }
       @keyframes spin { 100% { transform: rotate(360deg); } }
-      .cab-nav { display: inline-flex; align-items: center; gap: 6px; text-transform: none; letter-spacing: 0; }
-      .cab-arr { border: 1px solid var(--border); background: var(--bg); color: var(--text); width: 26px; height: 26px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+      .cab-nav { display: inline-flex; align-items: center; gap: 5px; text-transform: none; letter-spacing: 0; }
+      .cab-arr { border: 1px solid var(--border); background: var(--bg); color: var(--text); width: 28px; height: 28px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+      .cab-arr:disabled { opacity: 0.35; cursor: not-allowed; }
+      .cab-sel { width: auto; height: 28px; padding: 0 26px 0 9px; font-size: 12.5px; font-weight: 700; border-radius: 8px; background-size: 13px; background-position: right 7px center; }
       .alert-card { background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.32); border-radius: 14px; padding: 11px 13px; margin-bottom: 12px; font-size: 12.5px; line-height: 1.45; cursor: pointer; }
       .alert-card.danger { background: rgba(220,38,38,0.12); border-color: rgba(220,38,38,0.32); }
       .wal-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
@@ -88,10 +90,17 @@
       .stat-box { background: var(--bg); border-radius: 14px; padding: 11px 8px; text-align: center; border: 1px solid var(--border); }
       .stat-val { font-size: 17px; font-weight: 800; margin-bottom: 2px; font-variant-numeric: tabular-nums; }
       .stat-lbl { font-size: 11px; color: var(--hint); font-weight: 600; }
-      .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 10px; }
-      .day-cell { background: var(--bg); border-radius: 9px; padding: 6px 2px; text-align: center; font-size: 11px; border: 1px solid var(--border); }
+      .cal-dow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 11px; text-align: center; font-size: 10.5px; font-weight: 800; color: var(--hint); }
+      .cal-dow span.wknd { color: var(--btn); }
+      .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 5px; transition: opacity 0.15s; }
+      .day-cell { background: var(--bg); border-radius: 9px; padding: 5px 2px; text-align: center; font-size: 10.5px; border: 1px solid var(--border); min-height: 38px; display: flex; flex-direction: column; justify-content: center; color: var(--hint); }
+      .day-cell.empty { background: transparent; border-color: transparent; }
       .day-cell.work { background: rgba(22,163,74,0.14); color: #15803d; border-color: rgba(22,163,74,0.35); font-weight: 700; }
       .day-cell.night { background: rgba(79,70,229,0.14); color: #4338ca; border-color: rgba(79,70,229,0.35); font-weight: 700; }
+      .day-cell.full { background: rgba(245,158,11,0.16); color: #b45309; border-color: rgba(245,158,11,0.38); font-weight: 700; }
+      body.dark .day-cell.work { color: #4ade80; }
+      body.dark .day-cell.night { color: #818cf8; }
+      body.dark .day-cell.full { color: #fbbf24; }
       .pill { display: inline-flex; align-items: center; padding: 8px 13px; border-radius: 22px; border: 1px solid rgba(128,128,128,0.24); background: var(--bg); font-size: 13.5px; font-weight: 600; margin: 3px; cursor: pointer; user-select: none; transition: all .12s; }
       body.dark .pill:not(.on) { border-color: rgba(255,255,255,0.18); }
       .pill.on { background: #16a34a; color: #fff; border-color: #16a34a; box-shadow: 0 2px 8px rgba(22,163,74,0.25); }
@@ -241,16 +250,17 @@
           <div class="sec-title">
             <span>📅 Мой табель</span>
             <span class="cab-nav">
-              <button type="button" class="cab-arr" onclick="shiftCabMonth(-1)">◄</button>
-              <span id="cabPeriod" style="font-weight:700; color:var(--text);"></span>
-              <button type="button" class="cab-arr" onclick="shiftCabMonth(1)">►</button>
+              <button type="button" id="cabPrevBtn" class="cab-arr" onclick="shiftCabMonth(1)">◄</button>
+              <select id="cabPerSel" class="cab-sel" onchange="onCabPeriodSelect()"></select>
+              <button type="button" id="cabNextBtn" class="cab-arr" onclick="shiftCabMonth(-1)">►</button>
             </span>
           </div>
           <div class="grid-3">
             <div class="stat-box"><div class="stat-val" id="cabDay">0</div><div class="stat-lbl">☀️ Дневных</div></div>
             <div class="stat-box"><div class="stat-val" id="cabNight">0</div><div class="stat-lbl">🌙 Ночных</div></div>
-            <div class="stat-box"><div class="stat-val" id="cabAdv">0 ₽</div><div class="stat-lbl">💸 Выплачено</div></div>
+            <div class="stat-box"><div class="stat-val" id="cabAdv">0 ₽</div><div class="stat-lbl" id="cabAdvLbl">💸 Выплачено</div></div>
           </div>
+          <div class="cal-dow"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span class="wknd">Пт</span><span class="wknd">Сб</span><span class="wknd">Вс</span></div>
           <div id="cabShiftsGrid" class="cal-days"></div>
           <div id="cabOpsList" style="margin-top:10px;"></div>
         </div>
@@ -648,7 +658,7 @@
         if (btn) btn.disabled = true;
         var ico = document.getElementById('refreshIco');
         if (ico) ico.classList.add('spin-ico');
-        _warmCache = {}; _warmRev = 0;
+        _warmCache = {}; _warmRev = 0; _cabCache = {};
         try {
           Object.keys(localStorage).forEach(function(k) {
             if (k.indexOf('MA_FRM_') === 0 || k.indexOf(ANL_KEY) === 0 || k.indexOf(WRM_KEY) === 0) localStorage.removeItem(k);
@@ -1104,32 +1114,90 @@
         saveWarmCacheToStorage();
       }
 
+      var _cabCache = {}, _cabLoading = false;
       function renderCabinetCard(cab) {
         if (!cab) return;
+        if (cab.period) _cabCache[cab.period] = cab;
         document.getElementById('cabinetCard').style.display = 'block';
-        document.getElementById('cabPeriod').textContent = cab.sheetName;
+
+        var list = cab.availMonths || [{ key: cab.period, label: cab.sheetName }];
+        var sel = document.getElementById('cabPerSel');
+        if (sel) {
+          sel.innerHTML = '';
+          list.forEach(function(m) { sel.add(new Option(m.label, m.key)); });
+          if (cab.period) sel.value = cab.period;
+        }
+        var curIdx = list.findIndex(function(m) { return m.key === cab.period; });
+        var prevB = document.getElementById('cabPrevBtn'), nextB = document.getElementById('cabNextBtn');
+        if (prevB) prevB.disabled = (curIdx === -1 || curIdx >= list.length - 1);
+        if (nextB) nextB.disabled = (curIdx <= 0);
+
         document.getElementById('cabDay').textContent = cab.dayShifts;
         document.getElementById('cabNight').textContent = cab.nightShifts;
         document.getElementById('cabAdv').textContent = cab.advancePaid.toLocaleString('ru-RU') + ' ₽';
-        document.getElementById('cabShiftsGrid').innerHTML = (cab.shifts || []).map(function(s) {
-          var cls = (s.mark === 'Ночь' || s.mark === 'Сутки') ? 'day-cell night' : ((s.mark === 'День' || s.mark === 'Смена') ? 'day-cell work' : 'day-cell');
-          return '<div class="' + cls + '"><b>' + s.day + '</b><br>' + s.mark.slice(0, 3) + '</div>';
-        }).join('') || '<div style="grid-column:1/-1;color:var(--hint);font-size:12px;">Смены за этот месяц пока не отмечены</div>';
-        document.getElementById('cabOpsList').innerHTML = (cab.ops || []).map(function(op) { return '<div class="list-row"><div><b>' + op.type + '</b> (' + op.date + ')<div style="font-size:11.5px;color:var(--hint);">' + (op.comment || '') + '</div></div><b>' + op.amount.toLocaleString('ru-RU') + ' ₽</b></div>'; }).join('');
-      }
 
-      function shiftCabMonth(delta) {
-        if (!bootData || !bootData.cabinet || !bootData.cabinet.period) return;
-        haptic('light');
-        var p = bootData.cabinet.period.split('.');
-        var m = parseInt(p[0], 10) + delta, y = parseInt(p[1], 10);
-        if (m < 1) { m = 12; y--; } else if (m > 12) { m = 1; y++; }
-        var nextPer = ('0' + m).slice(-2) + '.' + y;
-        document.getElementById('cabPeriod').textContent = '⏳...';
-        callMa('getMiniAppPersonalCabinet', [nextPer], 0, false).then(function(r) {
+        var subParts = [];
+        if ((cab.bonus || 0) > 0) subParts.push('<span style="color:#16a34a;">+' + cab.bonus.toLocaleString('ru-RU') + '</span>');
+        if ((cab.penalty || 0) > 0) subParts.push('<span style="color:#dc2626;">−' + cab.penalty.toLocaleString('ru-RU') + '</span>');
+        document.getElementById('cabAdvLbl').innerHTML = subParts.length ? subParts.join(' • ') : '💸 Выплачено';
+
+        var markByDay = {};
+        (cab.shifts || []).forEach(function(s) { markByDay[s.day] = s.mark; });
+        var daysInM = cab.daysInMonth || 31;
+        var firstDow = (typeof cab.firstDow === 'number') ? cab.firstDow : 0;
+        var cells = [];
+        for (var e = 0; e < firstDow; e++) cells.push('<div class="day-cell empty"></div>');
+        for (var d = 1; d <= daysInM; d++) {
+          var mk = markByDay[d] || '';
+          var cls = 'day-cell';
+          if (mk === 'Сутки') cls += ' full';
+          else if (mk === 'Ночь') cls += ' night';
+          else if (mk === 'День' || mk === 'Смена') cls += ' work';
+          var shortMk = mk ? mk.slice(0, 3) : '—';
+          cells.push('<div class="' + cls + '"><b style="color:var(--text);font-size:11.5px;">' + d + '</b><span>' + shortMk + '</span></div>');
+        }
+        var gridEl = document.getElementById('cabShiftsGrid');
+        gridEl.style.opacity = '1';
+        gridEl.innerHTML = cells.join('');
+
+        document.getElementById('cabOpsList').innerHTML = (cab.ops || []).map(function(op) {
+          var amtCol = op.type === 'Премия' ? ' style="color:#16a34a;"' : (op.type === 'Штраф' ? ' style="color:#dc2626;"' : '');
+          var sign = op.type === 'Премия' ? '+' : (op.type === 'Штраф' ? '−' : '');
+          return '<div class="list-row"><div><b>' + op.type + '</b> (' + op.date + ')<div style="font-size:11.5px;color:var(--hint);">' + (op.comment || '') + '</div></div><b' + amtCol + '>' + sign + op.amount.toLocaleString('ru-RU') + ' ₽</b></div>';
+        }).join('');
+      }
+      function loadCabMonth(targetPer) {
+        if (!targetPer || _cabLoading) return;
+        if (_cabCache[targetPer]) {
+          bootData.cabinet = _cabCache[targetPer];
+          renderCabinetCard(_cabCache[targetPer]);
+          return;
+        }
+        _cabLoading = true;
+        var gridEl = document.getElementById('cabShiftsGrid');
+        if (gridEl) gridEl.style.opacity = '0.45';
+        callMa('getMiniAppPersonalCabinet', [targetPer], 0, false).then(function(r) {
           bootData.cabinet = r.result;
           renderCabinetCard(r.result);
-        }).catch(function(e) { haptic('err'); showToast('❌ ' + e.message); });
+        }).catch(function(e) {
+          if (gridEl) gridEl.style.opacity = '1';
+          if (bootData && bootData.cabinet) renderCabinetCard(bootData.cabinet);
+          haptic('err'); showToast('❌ ' + e.message);
+        }).finally(function() { _cabLoading = false; });
+      }
+      function onCabPeriodSelect() {
+        haptic('light');
+        var sel = document.getElementById('cabPerSel');
+        if (sel && sel.value) loadCabMonth(sel.value);
+      }
+      function shiftCabMonth(delta) {
+        if (!bootData || !bootData.cabinet || !bootData.cabinet.period) return;
+        var list = bootData.cabinet.availMonths || [];
+        var curIdx = list.findIndex(function(m) { return m.key === bootData.cabinet.period; });
+        var nextIdx = curIdx + delta;
+        if (nextIdx < 0 || nextIdx >= list.length) return;
+        haptic('light');
+        loadCabMonth(list[nextIdx].key);
       }
       var isDashHidden = (localStorage.getItem('MA_DASH_HIDE') === '1');
       function fmtDashMoney(val) {
