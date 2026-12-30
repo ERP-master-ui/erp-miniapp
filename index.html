@@ -823,6 +823,15 @@
       }
       function enqueueOutboxTask(task) {
         var list = readOutbox();
+        if (task.kind === 'NOTIF_PREF') {
+          var prevNotifIdx = list.findIndex(function(t) { return t.kind === 'NOTIF_PREF'; });
+          if (prevNotifIdx !== -1) {
+            list[prevNotifIdx] = task;
+            writeOutbox(list);
+            processOutbox(false);
+            return;
+          }
+        }
         if (task.kind === 'DEL_FIN' || task.kind === 'DEL_SAL') {
           var targetId = task.args[0];
           var createIdx = list.findIndex(function(t) { return (t.targetIds || []).indexOf(targetId) !== -1 && (t.kind === 'SAVE_FIN' || t.kind === 'SAVE_SAL'); });
@@ -1525,33 +1534,29 @@
       var _notifSaveTimer = null, _notifBackup = null;
       function toggleMyNotifPref() {
         if (!bootData || !bootData.notifPref) return;
-        if (!_notifBackup) _notifBackup = Object.assign({}, bootData.notifPref);
         bootData.notifPref.enabled = !bootData.notifPref.enabled;
         renderMyNotifCard(bootData.notifPref);
         saveMyNotifPref();
       }
       function saveMyNotifPref() {
         if (!bootData || !bootData.notifPref) return;
-        if (!_notifBackup) _notifBackup = Object.assign({}, bootData.notifPref);
         haptic('light');
         var hr = parseInt(document.getElementById('myNotifHour').value, 10) || 10;
         bootData.notifPref.hour = hr;
         renderMyNotifCard(bootData.notifPref);
         saveCachedSnap();
         var en = !!bootData.notifPref.enabled;
-        showToast(en ? ('🔔 Напоминания: ' + ('0' + hr).slice(-2) + ':00') : '🔕 Напоминания выключены');
-        if (_notifSaveTimer) clearTimeout(_notifSaveTimer);
-        _notifSaveTimer = setTimeout(function() {
-          var snapBackup = Object.assign({}, _notifBackup);
-          _notifBackup = null;
-          callMa('saveMyNotifSettings', [{ enabled: en, hour: hr }], 0, false).catch(function(e) {
-            bootData.notifPref = snapBackup;
-            renderMyNotifCard(bootData.notifPref);
-            saveCachedSnap();
-            haptic('err');
-            showToast('❌ ' + e.message);
-          });
-        }, 500);
+        var hStr = ('0' + hr).slice(-2) + ':00';
+        showToast(en ? ('🔔 Напоминания: ' + hStr) : '🔕 Напоминания выключены');
+        enqueueOutboxTask({
+          id: genClientOpId('OB'),
+          idempKey: genClientOpId('IDM'),
+          kind: 'NOTIF_PREF',
+          label: en ? ('Напоминания о платежах (' + hStr + ')') : 'Отключение напоминаний',
+          fn: 'saveMyNotifSettings',
+          args: [{ enabled: en, hour: hr }],
+          targetIds: []
+        });
       }
       function toggleBotAcc(id) {
         haptic('light');
