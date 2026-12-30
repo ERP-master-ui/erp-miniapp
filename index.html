@@ -1439,7 +1439,16 @@
 
         renderMyNotifCard(d.notifPref);
         renderOwnerDashboard(d.dashboard);
-        renderCabinetCard(d.cabinet);
+        if (d.cabinet) {
+          var prevSelectedCabPer = (document.getElementById('cabPerSel') && document.getElementById('cabPerSel').value) ? document.getElementById('cabPerSel').value : '';
+          if (isSilentBg && prevSelectedCabPer && prevSelectedCabPer !== d.cabinet.period) {
+            d.cabinet.period = prevSelectedCabPer;
+            renderCabinetCard(d.cabinet);
+            loadCabMonth(prevSelectedCabPer);
+          } else {
+            renderCabinetCard(d.cabinet);
+          }
+        }
 
         var staffForms = [
           { code: 'replacement', page: 'ReplacementForm', ico: '🤝', lbl: 'Разовая замена' },
