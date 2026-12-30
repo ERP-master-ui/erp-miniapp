@@ -168,6 +168,11 @@
       .recent-feed-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 11px; padding: 8px 11px; margin-top: 6px; color: var(--text); font-weight: 600; }
       .rf-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .rf-amt { white-space: nowrap; flex-shrink: 0; font-weight: 800; color: var(--btn); font-variant-numeric: tabular-nums; }
+      .perm-preview { margin-top: 8px; padding: 9px 11px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; font-size: 12px; color: var(--hint); line-height: 1.45; }
+      .perm-preview-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-weight: 700; color: var(--text); }
+      .rep-chk-row { display: flex; align-items: center; gap: 8px; margin-top: 9px; font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; }
+      .rep-chk-row input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: var(--btn); }
+      .tab-busy { pointer-events: none; opacity: 0.65; transition: opacity 0.15s; }
     </style>
   </head>
   <body>
@@ -367,7 +372,9 @@
                 <option value="NONE">⛔ Перекрыть доступ</option>
               </select></div>
             </div>
+            <div id="empPermPreview" class="perm-preview"></div>
             <div id="empCustomPermsBox" class="perm-grid" style="display:none;"></div>
+            <label id="empRepWrap" class="rep-chk-row"><input type="checkbox" id="maEmpRecRep"> 📩 Получать отчёты о смене в личку</label>
             <div id="empUnlinkedBtns" style="margin-top:10px;">
               <button type="button" class="btn btn-sm" style="width:100%;" onclick="genEmpInvite(this)">🔗 Ссылка-приглашение</button>
             </div>
@@ -394,7 +401,9 @@
                 <option value="CUSTOM">⚙️ Индивидуальные права</option>
               </select></div>
             </div>
+            <div id="guestPermPreview" class="perm-preview"></div>
             <div id="guestCustomPermsBox" class="perm-grid" style="display:none;"></div>
+            <label id="guestRepWrap" class="rep-chk-row"><input type="checkbox" id="maGuestRecRep"> 📩 Получать отчёты о смене в личку</label>
             <div id="guestNewBtns" style="margin-top:10px;">
               <button type="button" class="btn btn-sm" style="width:100%;" onclick="genGuestInvite(this)">🔗 Создать ссылку для специалиста</button>
             </div>
@@ -1823,14 +1832,52 @@
         if (allBoxes.length > 0 && picked.length === allBoxes.length) return 'ALL';
         return picked.length > 0 ? picked.join(',') : 'NONE';
       }
-      function onPermPresetChange(kind) {
+      function switchToCustomPreset(kind) {
+        haptic('light');
+        var isEmp = (kind === 'emp');
+        var sel = document.getElementById(isEmp ? 'maBotPermSel' : 'maGuestPermSel');
+        var prevVal = sel.value;
+        sel.value = 'CUSTOM';
+        onPermPresetChange(kind, true);
+        if (prevVal !== 'CUSTOM') syncPermChecks(isEmp ? 'emp-p-cb' : 'gst-p-cb', prevVal);
+      }
+      function renderPermPreview(kind, presetVal) {
+        var isEmp = (kind === 'emp');
+        var prevEl = document.getElementById(isEmp ? 'empPermPreview' : 'guestPermPreview');
+        if (!prevEl) return;
+        if (presetVal === 'CUSTOM') { prevEl.style.display = 'none'; return; }
+        var tuneBtn = '<button type="button" class="link-btn" onclick="switchToCustomPreset(\'' + kind + '\')">Настроить ➔</button>';
+        var desc = '';
+        if (presetVal === 'ALL') desc = 'Все модули и разделы системы без ограничений + управление доступами.';
+        else if (presetVal === 'REPORT_ONLY') desc = 'Вход в приложение закрыт — в личку приходят только сводки о закрытии смен.';
+        else if (presetVal === 'NONE') desc = 'Доступ в приложение и рассылка отчётов полностью заблокированы.';
+        else {
+          var codes = (presetVal || '').split(',').map(function(x) { return x.trim(); });
+          var labels = MA_PERM_LIST.filter(function(it) {
+            return (isEmp || it[0] !== 'my_cabinet') && isPermAllowedByBootMods(it[0]) && codes.indexOf(it[0]) !== -1;
+          }).map(function(it) { return it[1]; });
+          desc = labels.length ? labels.join(' • ') : 'Нет выбранных прав';
+        }
+        prevEl.innerHTML = '<div class="perm-preview-top"><span>Состав доступа:</span>' + tuneBtn + '</div><div>' + desc + '</div>';
+        prevEl.style.display = 'block';
+      }
+      function onPermPresetChange(kind, keepChecks) {
         var isEmp = (kind === 'emp');
         var sel = document.getElementById(isEmp ? 'maBotPermSel' : 'maGuestPermSel');
         var box = document.getElementById(isEmp ? 'empCustomPermsBox' : 'guestCustomPermsBox');
+        var repCb = document.getElementById(isEmp ? 'maEmpRecRep' : 'maGuestRecRep');
+        var repWrap = document.getElementById(isEmp ? 'empRepWrap' : 'guestRepWrap');
         var cls = isEmp ? 'emp-p-cb' : 'gst-p-cb';
         buildPermChecks(box.id, cls, isEmp);
         box.style.display = (sel.value === 'CUSTOM') ? 'grid' : 'none';
-        if (sel.value !== 'CUSTOM') syncPermChecks(cls, sel.value);
+        renderPermPreview(kind, sel.value);
+        if (sel.value !== 'CUSTOM' && !keepChecks) syncPermChecks(cls, sel.value);
+        if (repWrap && repCb) {
+          repWrap.style.display = (sel.value === 'NONE') ? 'none' : 'flex';
+          if (!keepChecks) {
+            repCb.checked = (sel.value === 'REPORT_ONLY' || (!isEmp && sel.value === 'ALL'));
+          }
+        }
       }
       function askMaConfirm(msg, cb) {
         if (tg && tg.showConfirm) { tg.showConfirm(msg, function(ok) { if (ok) cb(); }); }
@@ -1873,6 +1920,7 @@
             '<div style="display:flex;gap:5px;"><button type="button" class="btn btn-sm btn-ghost" onclick="startEditGuest(\'' + g.id + '\',\'' + safeN + '\',\'' + safeP + '\')">⚙️ Права</button>' +
             '<button type="button" class="btn btn-sm btn-err" onclick="updTgAccess({target:\'GUEST\',action:\'REMOVE\',tgId:\'' + g.id + '\'},this,\'Отключить доступ специалиста?\')">✕</button></div></div>';
         }).join('');
+        onPermPresetChange('guest', false);
       }
       var _editEmpId = null;
       function renderStaffAccessList() {
@@ -1893,9 +1941,15 @@
             '<button type="button" class="btn btn-sm btn-err" onclick="updTgAccess({target:\'EMP\',action:\'UNLINK\',empId:\'' + e.id + '\'},this,\'Отвязать Telegram сотрудника?\')">✕</button></div></div>';
         }).join('');
       }
+      function isChatInMailing(tgId) {
+        var chats = (bootData && bootData.directories && bootData.directories.sysParams && bootData.directories.sysParams.tgChats) ? bootData.directories.sysParams.tgChats : [];
+        return chats.some(function(c) { return String(c.id) === String(tgId) && c.status !== 'PAUSED'; });
+      }
       function startEditEmp(id, label, perms) {
         haptic('light');
         _editEmpId = id;
+        var staff = (bootData && bootData.system && bootData.system.activeStaff) ? bootData.system.activeStaff : [];
+        var empObj = staff.filter(function(e) { return e.id === id; })[0];
         var bEmp = document.getElementById('maBotEmpSel');
         bEmp.innerHTML = ''; bEmp.add(new Option(label, id)); bEmp.disabled = true;
         var pSel = document.getElementById('maBotPermSel');
@@ -1903,8 +1957,9 @@
         var matched = false;
         for (var i = 0; i < pSel.options.length; i++) { if (pSel.options[i].value === perms) { pSel.value = perms; matched = true; break; } }
         if (!matched) pSel.value = 'CUSTOM';
-        document.getElementById('empCustomPermsBox').style.display = (pSel.value === 'CUSTOM') ? 'grid' : 'none';
+        onPermPresetChange('emp', true);
         syncPermChecks('emp-p-cb', perms);
+        if (empObj && empObj.tgId) document.getElementById('maEmpRecRep').checked = isChatInMailing(empObj.tgId);
         document.getElementById('empUnlinkedBtns').style.display = 'none';
         document.getElementById('empLinkedBtns').style.display = 'block';
         bEmp.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1919,7 +1974,7 @@
         unlinked.forEach(function(e) { bEmp.add(new Option(e.label, e.id)); });
         if (!unlinked.length) bEmp.add(new Option('Все сотрудники привязаны', ''));
         document.getElementById('maBotPermSel').value = 'my_cabinet';
-        document.getElementById('empCustomPermsBox').style.display = 'none';
+        onPermPresetChange('emp', false);
         document.getElementById('empLinkedBtns').style.display = 'none';
         document.getElementById('empUnlinkedBtns').style.display = unlinked.length ? 'block' : 'none';
       }
@@ -1936,8 +1991,9 @@
         var matched = false;
         for (var i = 0; i < pSel.options.length; i++) { if (pSel.options[i].value === perms) { pSel.value = perms; matched = true; break; } }
         if (!matched) pSel.value = 'CUSTOM';
-        document.getElementById('guestCustomPermsBox').style.display = (pSel.value === 'CUSTOM') ? 'grid' : 'none';
+        onPermPresetChange('guest', true);
         syncPermChecks('gst-p-cb', perms);
+        document.getElementById('maGuestRecRep').checked = isChatInMailing(id);
         document.getElementById('guestNewBtns').style.display = 'none';
         document.getElementById('guestEditBtns').style.display = 'grid';
         inp.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1946,26 +2002,27 @@
         _editGuestId = null;
         var inp = document.getElementById('maGuestLabel');
         inp.value = ''; inp.disabled = false;
-        document.getElementById('guestCustomPermsBox').style.display = 'none';
+        document.getElementById('maGuestPermSel').value = 'reports_fin,history';
+        onPermPresetChange('guest', false);
         document.getElementById('guestEditBtns').style.display = 'none';
         document.getElementById('guestNewBtns').style.display = 'block';
       }
       function saveGuestPermsNow(btn) {
         if (!_editGuestId) return;
         var idToSave = _editGuestId;
-        updTgAccess({ target: 'GUEST', action: 'SET_PERMS', tgId: idToSave, perms: collectPermChecks('maGuestPermSel', 'gst-p-cb') }, btn);
-        cancelEditGuest();
+        var recRep = !!document.getElementById('maGuestRecRep').checked;
+        updTgAccess({ target: 'GUEST', action: 'SET_PERMS', tgId: idToSave, perms: collectPermChecks('maGuestPermSel', 'gst-p-cb'), receiveReports: recRep }, btn, null, cancelEditGuest);
       }
       function shareTgLink(link, titleTxt) {
         var u = 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent((titleTxt || 'Приглашение в рабочее ERP-приложение') + ' (ссылка действует 24 часа):');
         if (tg && tg.openTelegramLink) tg.openTelegramLink(u); else window.open(u, '_blank');
       }
-      function genInvite(kind, empId, label, perms, btn) {
+      function genInvite(kind, empId, label, perms, btn, receiveReports) {
         if (btn && btn.disabled) return;
         haptic('light');
         var oldTxt = btn ? btn.textContent : '';
         if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
-        callMa('createTelegramInviteLink', [{ kind: kind, empId: empId, label: label, perms: perms }], 0, false).then(function(r) {
+        callMa('createTelegramInviteLink', [{ kind: kind, empId: empId, label: label, perms: perms, receiveReports: receiveReports }], 0, false).then(function(r) {
           var box = document.getElementById('maInviteOut'); box.style.display = 'block';
           var safeL = r.result.link.replace(/'/g, "\\'");
           var safeT = (label || 'Вход в ERP').replace(/'/g, "\\'");
@@ -1983,33 +2040,56 @@
         if (!s.value) return;
         var perms = collectPermChecks('maBotPermSel', 'emp-p-cb');
         if (perms === 'NONE') perms = 'my_cabinet';
-        genInvite('STAFF', s.value, s.options[s.selectedIndex].text, perms, btn);
+        var recRep = !!document.getElementById('maEmpRecRep').checked;
+        genInvite('STAFF', s.value, s.options[s.selectedIndex].text, perms, btn, recRep);
       }
       function genGuestInvite(btn) {
         var lbl = document.getElementById('maGuestLabel').value.trim();
         if (!lbl) { haptic('err'); showToast('Укажите имя или роль специалиста!'); return; }
         var perms = collectPermChecks('maGuestPermSel', 'gst-p-cb');
         if (perms === 'NONE') { haptic('err'); showToast('Выберите хотя бы одно право доступа!'); return; }
-        genInvite('GUEST', '', lbl, perms, btn);
+        var recRep = !!document.getElementById('maGuestRecRep').checked;
+        genInvite('GUEST', '', lbl, perms, btn, recRep);
         document.getElementById('maGuestLabel').value = '';
       }
       function saveEmpPermsNow(btn) {
         if (!_editEmpId) return;
         var idToSave = _editEmpId;
-        updTgAccess({ target: 'EMP', action: 'SET_PERMS', empId: idToSave, perms: collectPermChecks('maBotPermSel', 'emp-p-cb') }, btn);
+        var recRep = !!document.getElementById('maEmpRecRep').checked;
+        updTgAccess({ target: 'EMP', action: 'SET_PERMS', empId: idToSave, perms: collectPermChecks('maBotPermSel', 'emp-p-cb'), receiveReports: recRep }, btn);
       }
-      function updTgAccess(p, btn, confirmMsg) {
+      function updTgAccess(p, btn, confirmMsg, onDoneCb) {
         var runFn = function() {
           if (btn && btn.disabled) return;
           haptic('light');
+          var tabEl = document.getElementById('tabBot');
+          if (tabEl) tabEl.classList.add('tab-busy');
           var oldTxt = btn ? btn.textContent : '';
           if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
           callMa('manageTelegramAccessSubmit', [p], 0, false).then(function(r) {
-            return loadBootstrap(false, 0).then(function() {
-              haptic('ok'); showToast(r.result);
-            });
+            var resObj = r.result || {};
+            var msg = (typeof resObj === 'string') ? resObj : (resObj.message || 'Настройки доступа обновлены!');
+            if (bootData && resObj.sysParams && bootData.directories) {
+              bootData.directories.sysParams = Object.assign(bootData.directories.sysParams, resObj.sysParams);
+            }
+            if (bootData && resObj.activeStaff && bootData.system) {
+              bootData.system.activeStaff = resObj.activeStaff;
+            }
+            if (cachedSnap && bootData) {
+              cachedSnap.data = bootData;
+              if (r.rev) cachedSnap.rev = r.rev;
+              saveCachedSnap();
+            }
+            if (bootData && bootData.system) renderStaffAccessList();
+            if (bootData && bootData.directories) renderBotAccessPanel(bootData.directories);
+            if (onDoneCb) onDoneCb();
+            haptic('ok');
+            showToast('✅ ' + msg);
           }).catch(function(e) { haptic('err'); showToast('❌ ' + e.message); })
-            .finally(function() { if (btn) { btn.disabled = false; btn.textContent = oldTxt; } });
+            .finally(function() {
+              if (tabEl) tabEl.classList.remove('tab-busy');
+              if (btn) { btn.disabled = false; btn.textContent = oldTxt; }
+            });
         };
         if (confirmMsg) askMaConfirm(confirmMsg, runFn);
         else runFn();
